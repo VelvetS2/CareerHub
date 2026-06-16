@@ -256,9 +256,10 @@ export default function Welcome() {
                     ) : (
                         <div className="grid gap-4 sm:grid-cols-2">
                             {jobListings.map((job) => (
-                                <div
+                                <Link
                                     key={job.id}
-                                    className="rounded-xl border p-5 transition-shadow hover:shadow-md"
+                                    href={`/lowongan/${job.id}`}
+                                    className="block rounded-xl border p-5 transition-shadow hover:shadow-md"
                                     style={{
                                         borderColor: '#e5eaee',
                                         background: '#ffffff',
@@ -358,7 +359,7 @@ export default function Welcome() {
                                             </span>
                                         )}
                                     </div>
-                                </div>
+                                </Link>
                             ))}
                         </div>
                     )}
