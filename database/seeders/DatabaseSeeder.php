@@ -2,24 +2,24 @@
 
 namespace Database\Seeders;
 
+use App\Models\JobListing;
 use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        User::factory()->admin()->create([
+            'name' => 'Admin CareerHub',
+            'email' => 'admin@careerhub.com',
         ]);
+
+        User::factory()->mahasiswa()->create([
+            'name' => 'Mahasiswa Contoh',
+            'email' => 'mahasiswa@careerhub.com',
+        ]);
+
+        JobListing::factory()->count(10)->create();
     }
 }
