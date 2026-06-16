@@ -11,8 +11,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $title
  * @property string $description
  * @property string $company_name
+ * @property string|null $company_logo
  * @property string|null $location
  * @property string $type
+ * @property string $mode
  * @property string $status
  * @property \Illuminate\Support\Carbon|null $deadline
  * @property string|null $salary
@@ -28,8 +30,10 @@ class JobListing extends Model
         'title',
         'description',
         'company_name',
+        'company_logo',
         'location',
         'type',
+        'mode',
         'status',
         'deadline',
         'salary',
