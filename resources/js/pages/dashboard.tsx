@@ -271,7 +271,7 @@ export default function Dashboard() {
                             {jobListings.map((job) => (
                                 <Link
                                     key={job.id}
-                                    href={`/lowongan/${job.id}`}
+                                    href={isAdmin ? `/admin/lowongan/${job.id}` : `/lowongan/${job.id}`}
                                     className="block rounded-xl border p-5 transition-shadow hover:shadow-md"
                                     style={{
                                         borderColor: '#e5eaee',

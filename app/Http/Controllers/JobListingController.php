@@ -49,7 +49,6 @@ class JobListingController extends Controller
             'user_id' => auth()->id(),
             'job_listing_id' => $id,
             'cv_path' => $cvPath,
-            'status' => 'menunggu',
         ]);
 
         return redirect("/lowongan/{$id}")->with('success', 'Lamaran berhasil dikirim!');

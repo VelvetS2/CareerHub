@@ -13,7 +13,6 @@ return new class extends Migration
             $table->foreignId('user_id')->constrained()->onDelete('cascade');
             $table->foreignId('job_listing_id')->constrained()->onDelete('cascade');
             $table->string('cv_path');
-            $table->string('status')->default('menunggu'); // menunggu, diterima, ditolak
             $table->timestamps();
 
             $table->unique(['user_id', 'job_listing_id']);

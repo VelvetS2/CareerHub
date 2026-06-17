@@ -11,7 +11,6 @@ class Application extends Model
         'user_id',
         'job_listing_id',
         'cv_path',
-        'status',
     ];
 
     public function user(): BelongsTo

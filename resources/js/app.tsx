@@ -16,6 +16,7 @@ createInertiaApp({
             case name === 'welcome':
             case name === 'dashboard':
             case name.startsWith('job-listings/'):
+            case name.startsWith('admin/'):
                 return null;
             case name.startsWith('auth/'):
                 return AuthLayout;
