@@ -1,6 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState, useRef } from 'react';
-import { ArrowLeft, FileText, Upload, X } from 'lucide-react';
+import { ArrowLeft, FileText, Pencil, Trash2, Upload, X } from 'lucide-react';
 import AuthAurora from '@/components/auth-aurora';
 import {
     Dialog,
@@ -9,6 +9,8 @@ import {
     DialogOverlay,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { logout } from '@/routes';
 
 const TYPE_LABELS: Record<string, string> = {
@@ -23,6 +25,9 @@ const MODE_LABELS: Record<string, string> = {
     jarak_jauh: 'Jarak Jauh',
     hybrid: 'Hybrid',
 };
+
+const TYPES = Object.entries(TYPE_LABELS);
+const MODES = Object.entries(MODE_LABELS);
 
 export default function JobListingDetail() {
     const { job, hasApplied, auth, flash } = usePage<{
@@ -46,28 +51,47 @@ export default function JobListingDetail() {
         flash: { success?: string; error?: string } | null;
     }>().props;
 
-    const [dialogOpen, setDialogOpen] = useState(false);
+    // CV Upload dialog
+    const [cvDialogOpen, setCvDialogOpen] = useState(false);
     const [file, setFile] = useState<File | null>(null);
     const [submitting, setSubmitting] = useState(false);
-    const [error, setError] = useState<string | null>(null);
+    const [cvError, setCvError] = useState<string | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
+
+    // Edit dialog
+    const [editDialogOpen, setEditDialogOpen] = useState(false);
+    const [editForm, setEditForm] = useState({
+        title: job.title,
+        company_name: job.company_name,
+        location: job.location ?? '',
+        type: job.type,
+        mode: job.mode,
+        salary: job.salary ?? '',
+        deadline: job.deadline ? job.deadline.split('T')[0] : '',
+        description: job.description,
+    });
+    const [editSubmitting, setEditSubmitting] = useState(false);
+
+    // Delete dialog
+    const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+    const [deleteSubmitting, setDeleteSubmitting] = useState(false);
 
     const isLoggedIn = !!auth.user;
     const isAdmin = auth.user?.role === 'admin';
-    const canApply = isLoggedIn && !isAdmin && !hasApplied;
 
+    // --- CV handlers ---
     function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
         const selected = e.target.files?.[0];
         if (!selected) return;
         if (selected.type !== 'application/pdf') {
-            setError('Hanya file PDF yang diizinkan.');
+            setCvError('Hanya file PDF yang diizinkan.');
             return;
         }
         if (selected.size > 2 * 1024 * 1024) {
-            setError('Ukuran file maksimal 2MB.');
+            setCvError('Ukuran file maksimal 2MB.');
             return;
         }
-        setError(null);
+        setCvError(null);
         setFile(selected);
     }
 
@@ -75,21 +99,13 @@ export default function JobListingDetail() {
         e.preventDefault();
         const dropped = e.dataTransfer.files[0];
         if (!dropped) return;
-        if (dropped.type !== 'application/pdf') {
-            setError('Hanya file PDF yang diizinkan.');
-            return;
-        }
-        if (dropped.size > 2 * 1024 * 1024) {
-            setError('Ukuran file maksimal 2MB.');
-            return;
-        }
-        setError(null);
+        if (dropped.type !== 'application/pdf') { setCvError('Hanya file PDF yang diizinkan.'); return; }
+        if (dropped.size > 2 * 1024 * 1024) { setCvError('Ukuran file maksimal 2MB.'); return; }
+        setCvError(null);
         setFile(dropped);
     }
 
-    function handleDragOver(e: React.DragEvent) {
-        e.preventDefault();
-    }
+    function handleDragOver(e: React.DragEvent) { e.preventDefault(); }
 
     function submitApplication(e: React.FormEvent) {
         e.preventDefault();
@@ -100,23 +116,44 @@ export default function JobListingDetail() {
         router.post(`/lowongan/${job.id}/apply`, formData, {
             onFinish: () => setSubmitting(false),
             onSuccess: () => {
-                setDialogOpen(false);
+                setCvDialogOpen(false);
                 setFile(null);
-                setError(null);
+                setCvError(null);
+                if (fileInputRef.current) fileInputRef.current.value = '';
             },
             onError: (errors) => {
-                setError(errors.cv || Object.values(errors)[0] || 'Gagal mengirim lamaran.');
+                setCvError(errors.cv || Object.values(errors)[0] || 'Gagal mengirim lamaran.');
                 setSubmitting(false);
             },
         });
     }
 
-    function openDialog() {
-        if (!isLoggedIn) {
-            router.visit('/login');
-            return;
-        }
-        setDialogOpen(true);
+    function openCvDialog() {
+        if (!isLoggedIn) { router.visit('/login'); return; }
+        setCvDialogOpen(true);
+    }
+
+    // --- Edit handlers ---
+    function handleEditChange(field: string, value: string) {
+        setEditForm((prev) => ({ ...prev, [field]: value }));
+    }
+
+    function submitEdit(e: React.FormEvent) {
+        e.preventDefault();
+        setEditSubmitting(true);
+        const payload = { ...editForm, salary: editForm.salary ? Number(editForm.salary) : '' };
+        router.put(`/lowongan/${job.id}`, payload, {
+            onFinish: () => setEditSubmitting(false),
+            onSuccess: () => setEditDialogOpen(false),
+        });
+    }
+
+    // --- Delete handlers ---
+    function submitDelete() {
+        setDeleteSubmitting(true);
+        router.delete(`/lowongan/${job.id}`, {
+            onFinish: () => setDeleteSubmitting(false),
+        });
     }
 
     return (
@@ -139,6 +176,14 @@ export default function JobListingDetail() {
                     <div className="flex items-center gap-3">
                         {isLoggedIn && (
                             <>
+                                {isAdmin && (
+                                    <span
+                                        className="rounded-full px-4 py-2 text-xs font-semibold"
+                                        style={{ background: 'rgba(239,68,68,0.12)', color: '#991b1b' }}
+                                    >
+                                        Admin
+                                    </span>
+                                )}
                                 <span
                                     className="rounded-full px-5 py-2.5 text-sm font-medium"
                                     style={{
@@ -338,43 +383,72 @@ export default function JobListingDetail() {
                             </p>
                         </div>
 
-                        {/* Apply CTA */}
-                        <div
-                            className="rounded-xl p-5 text-center"
-                            style={{
-                                background: 'rgba(138,203,136,0.12)',
-                                border: '1px solid rgba(138,203,136,0.25)',
-                            }}
-                        >
-                            <p className="mb-3 text-sm" style={{ color: 'rgba(87,87,97,1)' }}>
-                                {hasApplied
-                                    ? 'Anda sudah melamar lowongan ini.'
-                                    : 'Tertarik dengan lowongan ini?'}
-                            </p>
-                            {hasApplied ? (
-                                <span
-                                    className="inline-block rounded-full px-6 py-2.5 text-sm font-semibold"
-                                    style={{ background: 'rgba(87,87,97,0.2)', color: '#20212B' }}
-                                >
-                                    Sudah Dilamar
-                                </span>
-                            ) : (
+                        {/* Admin Actions */}
+                        {isAdmin && (
+                            <div
+                                className="mb-5 flex items-center gap-3"
+                                style={{ borderTop: '1px solid rgba(32,33,43,0.08)', paddingTop: '20px' }}
+                            >
                                 <button
                                     type="button"
-                                    onClick={openDialog}
-                                    className="rounded-full px-7 py-2.5 text-sm font-medium text-white transition-all hover:scale-105 hover:shadow-lg"
+                                    onClick={() => setEditDialogOpen(true)}
+                                    className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium text-white transition-all hover:scale-105 hover:shadow-lg"
                                     style={{ background: '#20212B' }}
                                 >
-                                    Lamar Sekarang
+                                    <Pencil size={14} />
+                                    Edit Lowongan
                                 </button>
-                            )}
-                        </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setDeleteDialogOpen(true)}
+                                    className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium text-white transition-all hover:scale-105 hover:shadow-lg"
+                                    style={{ background: '#dc2626' }}
+                                >
+                                    <Trash2 size={14} />
+                                    Hapus Lowongan
+                                </button>
+                            </div>
+                        )}
+
+                        {/* Apply CTA */}
+                        {!isAdmin && (
+                            <div
+                                className="rounded-xl p-5 text-center"
+                                style={{
+                                    background: 'rgba(138,203,136,0.12)',
+                                    border: '1px solid rgba(138,203,136,0.25)',
+                                }}
+                            >
+                                <p className="mb-3 text-sm" style={{ color: 'rgba(87,87,97,1)' }}>
+                                    {hasApplied
+                                        ? 'Anda sudah melamar lowongan ini.'
+                                        : 'Tertarik dengan lowongan ini?'}
+                                </p>
+                                {hasApplied ? (
+                                    <span
+                                        className="inline-block rounded-full px-6 py-2.5 text-sm font-semibold"
+                                        style={{ background: 'rgba(87,87,97,0.2)', color: '#20212B' }}
+                                    >
+                                        Sudah Dilamar
+                                    </span>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        onClick={openCvDialog}
+                                        className="rounded-full px-7 py-2.5 text-sm font-medium text-white transition-all hover:scale-105 hover:shadow-lg"
+                                        style={{ background: '#20212B' }}
+                                    >
+                                        Lamar Sekarang
+                                    </button>
+                                )}
+                            </div>
+                        )}
                     </div>
                 </main>
             </div>
 
             {/* Dialog Upload CV */}
-            <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+            <Dialog open={cvDialogOpen} onOpenChange={setCvDialogOpen}>
                 <DialogPortal>
                     <DialogOverlay />
                     <DialogContent
@@ -388,7 +462,6 @@ export default function JobListingDetail() {
                             boxShadow: '0 32px 80px rgba(32,33,43,0.18)',
                         }}
                     >
-                        {/* Header */}
                         <div
                             className="flex items-center justify-between px-7 pt-7 pb-5"
                             style={{ borderBottom: '1px solid rgba(32,33,43,0.08)' }}
@@ -405,117 +478,307 @@ export default function JobListingDetail() {
                             </DialogTitle>
                             <button
                                 type="button"
-                                onClick={() => setDialogOpen(false)}
+                                onClick={() => { setCvDialogOpen(false); setFile(null); setCvError(null); }}
                                 className="flex size-8 items-center justify-center rounded-full transition-all hover:scale-110"
-                                style={{
-                                    background: 'rgba(32,33,43,0.06)',
-                                    color: 'rgba(87,87,97,1)',
-                                }}
+                                style={{ background: 'rgba(32,33,43,0.06)', color: 'rgba(87,87,97,1)' }}
                             >
                                 <X size={15} />
                             </button>
                         </div>
 
                         <form onSubmit={submitApplication} className="grid gap-4 px-7 pb-7">
-                        <p className="text-sm" style={{ color: 'rgba(87,87,97,1)' }}>
-                            Unggah CV/Portofolio Anda dalam format PDF (maksimal 2MB).
-                        </p>
-
-                        {/* Drop Zone */}
-                        <div
-                            className="cursor-pointer rounded-2xl border-2 border-dashed p-6 text-center transition-all"
-                            style={{
-                                borderColor: error ? '#ef4444' : file ? '#20212B' : 'rgba(32,33,43,0.15)',
-                                background: file ? 'rgba(138,203,136,0.08)' : 'rgba(32,33,43,0.03)',
-                            }}
-                            onDrop={handleDrop}
-                            onDragOver={handleDragOver}
-                            onClick={() => fileInputRef.current?.click()}
-                        >
-                            <input
-                                ref={fileInputRef}
-                                type="file"
-                                accept=".pdf,application/pdf"
-                                onChange={handleFileChange}
-                                className="hidden"
-                            />
-
-                            {file ? (
-                                <div className="flex flex-col items-center gap-2">
-                                    <FileText size={32} style={{ color: '#20212B' }} />
-                                    <div>
-                                        <p className="text-sm font-medium" style={{ color: '#20212B' }}>
-                                            {file.name}
-                                        </p>
-                                        <p className="text-xs" style={{ color: 'rgba(87,87,97,1)' }}>
-                                            {(file.size / 1024).toFixed(1)} KB
-                                        </p>
-                                    </div>
-                                    <button
-                                        type="button"
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            setFile(null);
-                                            if (fileInputRef.current) fileInputRef.current.value = '';
-                                        }}
-                                        className="text-xs transition-opacity hover:opacity-70"
-                                        style={{ color: '#ef4444' }}
-                                    >
-                                        Hapus file
-                                    </button>
-                                </div>
-                            ) : (
-                                <div className="flex flex-col items-center gap-2">
-                                    <Upload size={32} style={{ color: 'rgba(32,33,43,0.3)' }} />
-                                    <div>
-                                        <p className="text-sm font-medium" style={{ color: 'rgba(87,87,97,1)' }}>
-                                            Tarik file ke sini atau klik untuk pilih
-                                        </p>
-                                        <p className="text-xs" style={{ color: 'rgba(32,33,43,0.35)' }}>
-                                            Format: PDF | Maksimal: 2MB
-                                        </p>
-                                    </div>
-                                </div>
-                            )}
-                        </div>
-
-                        {error && (
-                            <p className="text-xs" style={{ color: '#ef4444' }}>
-                                {error}
+                            <p className="text-sm" style={{ color: 'rgba(87,87,97,1)' }}>
+                                Unggah CV/Portofolio Anda dalam format PDF (maksimal 2MB).
                             </p>
-                        )}
 
-                        {/* Footer Buttons */}
+                            <div
+                                className="cursor-pointer rounded-2xl border-2 border-dashed p-6 text-center transition-all"
+                                style={{
+                                    borderColor: cvError ? '#ef4444' : file ? '#20212B' : 'rgba(32,33,43,0.15)',
+                                    background: file ? 'rgba(138,203,136,0.08)' : 'rgba(32,33,43,0.03)',
+                                }}
+                                onDrop={handleDrop}
+                                onDragOver={handleDragOver}
+                                onClick={() => fileInputRef.current?.click()}
+                            >
+                                <input
+                                    ref={fileInputRef}
+                                    type="file"
+                                    accept=".pdf,application/pdf"
+                                    onChange={handleFileChange}
+                                    className="hidden"
+                                />
+                                {file ? (
+                                    <div className="flex flex-col items-center gap-2">
+                                        <FileText size={32} style={{ color: '#20212B' }} />
+                                        <div>
+                                            <p className="text-sm font-medium" style={{ color: '#20212B' }}>{file.name}</p>
+                                            <p className="text-xs" style={{ color: 'rgba(87,87,97,1)' }}>{(file.size / 1024).toFixed(1)} KB</p>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={(e) => { e.stopPropagation(); setFile(null); if (fileInputRef.current) fileInputRef.current.value = ''; }}
+                                            className="text-xs transition-opacity hover:opacity-70"
+                                            style={{ color: '#ef4444' }}
+                                        >
+                                            Hapus file
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <div className="flex flex-col items-center gap-2">
+                                        <Upload size={32} style={{ color: 'rgba(32,33,43,0.3)' }} />
+                                        <div>
+                                            <p className="text-sm font-medium" style={{ color: 'rgba(87,87,97,1)' }}>Tarik file ke sini atau klik untuk pilih</p>
+                                            <p className="text-xs" style={{ color: 'rgba(32,33,43,0.35)' }}>Format: PDF | Maksimal: 2MB</p>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+
+                            {cvError && (
+                                <p className="text-xs" style={{ color: '#ef4444' }}>{cvError}</p>
+                            )}
+
+                            <div className="flex items-center justify-end gap-3 pt-2" style={{ borderTop: '1px solid rgba(32,33,43,0.08)' }}>
+                                <button
+                                    type="button"
+                                    onClick={() => { setCvDialogOpen(false); setFile(null); setCvError(null); }}
+                                    className="rounded-full px-6 py-2.5 text-sm font-medium transition-all hover:scale-105"
+                                    style={{ background: 'rgba(32,33,43,0.06)', color: 'rgba(87,87,97,1)' }}
+                                >
+                                    Batal
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={!file || submitting}
+                                    className="rounded-full px-6 py-2.5 text-sm font-medium text-white transition-all hover:scale-105 hover:shadow-lg disabled:opacity-50"
+                                    style={{ background: '#20212B' }}
+                                >
+                                    {submitting ? 'Mengirim...' : 'Kirim Lamaran'}
+                                </button>
+                            </div>
+                        </form>
+                    </DialogContent>
+                </DialogPortal>
+            </Dialog>
+
+            {/* Dialog Edit Lowongan */}
+            <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+                <DialogPortal>
+                    <DialogOverlay />
+                    <DialogContent
+                        className="gap-0 overflow-hidden p-0"
+                        style={{
+                            maxWidth: '560px',
+                            background: 'rgba(255,255,255,0.88)',
+                            backdropFilter: 'blur(24px)',
+                            borderRadius: '24px',
+                            border: '1px solid rgba(32,33,43,0.10)',
+                            boxShadow: '0 32px 80px rgba(32,33,43,0.18)',
+                        }}
+                    >
                         <div
-                            className="flex items-center justify-end gap-3 pt-2"
-                            style={{ borderTop: '1px solid rgba(32,33,43,0.08)' }}
+                            className="flex items-center justify-between px-7 pt-7 pb-5"
+                            style={{ borderBottom: '1px solid rgba(32,33,43,0.08)' }}
                         >
+                            <DialogTitle
+                                style={{
+                                    fontFamily: "'Fraunces', serif",
+                                    color: '#20212B',
+                                    fontSize: '22px',
+                                    fontWeight: 500,
+                                }}
+                            >
+                                Edit Lowongan
+                            </DialogTitle>
                             <button
                                 type="button"
-                                onClick={() => {
-                                    setDialogOpen(false);
-                                    setFile(null);
-                                    setError(null);
-                                }}
-                                className="rounded-full px-6 py-2.5 text-sm font-medium transition-all hover:scale-105"
-                                style={{
-                                    background: 'rgba(32,33,43,0.06)',
-                                    color: 'rgba(87,87,97,1)',
-                                }}
+                                onClick={() => setEditDialogOpen(false)}
+                                className="flex size-8 items-center justify-center rounded-full transition-all hover:scale-110"
+                                style={{ background: 'rgba(32,33,43,0.06)', color: 'rgba(87,87,97,1)' }}
                             >
-                                Batal
-                            </button>
-                            <button
-                                type="submit"
-                                disabled={!file || submitting}
-                                className="rounded-full px-6 py-2.5 text-sm font-medium text-white transition-all hover:scale-105 hover:shadow-lg disabled:opacity-50"
-                                style={{ background: '#20212B' }}
-                            >
-                                {submitting ? 'Mengirim...' : 'Kirim Lamaran'}
+                                <X size={15} />
                             </button>
                         </div>
-                    </form>
-                </DialogContent>
+
+                        <form onSubmit={submitEdit} className="grid gap-5 px-7 pb-7">
+                            <div className="grid gap-2">
+                                <Label style={{ fontSize: '13px', fontWeight: 600, color: '#20212B' }}>Judul Lowongan</Label>
+                                <Input
+                                    value={editForm.title}
+                                    onChange={(e) => handleEditChange('title', e.target.value)}
+                                    required
+                                    className="rounded-xl"
+                                    style={{ border: '1px solid rgba(32,33,43,0.12)', background: 'rgba(255,255,255,0.6)', color: '#20212B', boxShadow: '0 2px 8px rgba(32,33,43,0.04)' }}
+                                />
+                            </div>
+                            <div className="grid gap-2">
+                                <Label style={{ fontSize: '13px', fontWeight: 600, color: '#20212B' }}>Nama Perusahaan</Label>
+                                <Input
+                                    value={editForm.company_name}
+                                    onChange={(e) => handleEditChange('company_name', e.target.value)}
+                                    required
+                                    className="rounded-xl"
+                                    style={{ border: '1px solid rgba(32,33,43,0.12)', background: 'rgba(255,255,255,0.6)', color: '#20212B', boxShadow: '0 2px 8px rgba(32,33,43,0.04)' }}
+                                />
+                            </div>
+                            <div className="grid gap-2">
+                                <Label style={{ fontSize: '13px', fontWeight: 600, color: '#20212B' }}>Lokasi</Label>
+                                <Input
+                                    value={editForm.location}
+                                    onChange={(e) => handleEditChange('location', e.target.value)}
+                                    placeholder="Contoh: Jakarta, DKI Jakarta"
+                                    className="rounded-xl"
+                                    style={{ border: '1px solid rgba(32,33,43,0.12)', background: 'rgba(255,255,255,0.6)', color: '#20212B', boxShadow: '0 2px 8px rgba(32,33,43,0.04)' }}
+                                />
+                            </div>
+                            <div className="grid grid-cols-2 gap-4">
+                                <div className="grid gap-2">
+                                    <Label style={{ fontSize: '13px', fontWeight: 600, color: '#20212B' }}>Jenis Pekerjaan</Label>
+                                    <select
+                                        value={editForm.type}
+                                        onChange={(e) => handleEditChange('type', e.target.value)}
+                                        className="rounded-xl border px-3 py-2.5 text-sm outline-none"
+                                        style={{ border: '1px solid rgba(32,33,43,0.12)', background: 'rgba(255,255,255,0.6)', color: '#20212B', boxShadow: '0 2px 8px rgba(32,33,43,0.04)' }}
+                                    >
+                                        {TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                                    </select>
+                                </div>
+                                <div className="grid gap-2">
+                                    <Label style={{ fontSize: '13px', fontWeight: 600, color: '#20212B' }}>Mode Kerja</Label>
+                                    <select
+                                        value={editForm.mode}
+                                        onChange={(e) => handleEditChange('mode', e.target.value)}
+                                        className="rounded-xl border px-3 py-2.5 text-sm outline-none"
+                                        style={{ border: '1px solid rgba(32,33,43,0.12)', background: 'rgba(255,255,255,0.6)', color: '#20212B', boxShadow: '0 2px 8px rgba(32,33,43,0.04)' }}
+                                    >
+                                        {MODES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                                    </select>
+                                </div>
+                            </div>
+                            <div className="grid grid-cols-2 gap-4">
+                                <div className="grid gap-2">
+                                    <Label style={{ fontSize: '13px', fontWeight: 600, color: '#20212B' }}>Gaji (Rp)</Label>
+                                    <Input
+                                        type="number"
+                                        value={editForm.salary}
+                                        onChange={(e) => handleEditChange('salary', e.target.value)}
+                                        placeholder="8000000"
+                                        className="rounded-xl"
+                                        style={{ border: '1px solid rgba(32,33,43,0.12)', background: 'rgba(255,255,255,0.6)', color: '#20212B', boxShadow: '0 2px 8px rgba(32,33,43,0.04)' }}
+                                    />
+                                </div>
+                                <div className="grid gap-2">
+                                    <Label style={{ fontSize: '13px', fontWeight: 600, color: '#20212B' }}>Batas Pendaftaran</Label>
+                                    <Input
+                                        type="date"
+                                        value={editForm.deadline}
+                                        onChange={(e) => handleEditChange('deadline', e.target.value)}
+                                        className="rounded-xl"
+                                        style={{ border: '1px solid rgba(32,33,43,0.12)', background: 'rgba(255,255,255,0.6)', color: '#20212B', boxShadow: '0 2px 8px rgba(32,33,43,0.04)' }}
+                                    />
+                                </div>
+                            </div>
+                            <div className="grid gap-2">
+                                <Label style={{ fontSize: '13px', fontWeight: 600, color: '#20212B' }}>Deskripsi</Label>
+                                <textarea
+                                    value={editForm.description}
+                                    onChange={(e) => handleEditChange('description', e.target.value)}
+                                    rows={4}
+                                    required
+                                    className="w-full rounded-xl border px-3 py-2.5 text-sm outline-none"
+                                    style={{ border: '1px solid rgba(32,33,43,0.12)', background: 'rgba(255,255,255,0.6)', color: '#20212B', boxShadow: '0 2px 8px rgba(32,33,43,0.04)', resize: 'vertical' }}
+                                />
+                            </div>
+
+                            <div className="flex items-center justify-end gap-3 pt-2" style={{ borderTop: '1px solid rgba(32,33,43,0.08)' }}>
+                                <button
+                                    type="button"
+                                    onClick={() => setEditDialogOpen(false)}
+                                    className="rounded-full px-6 py-2.5 text-sm font-medium transition-all hover:scale-105"
+                                    style={{ background: 'rgba(32,33,43,0.06)', color: 'rgba(87,87,97,1)' }}
+                                >
+                                    Batal
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={editSubmitting}
+                                    className="rounded-full px-6 py-2.5 text-sm font-medium text-white transition-all hover:scale-105 hover:shadow-lg disabled:opacity-50"
+                                    style={{ background: '#20212B' }}
+                                >
+                                    {editSubmitting ? 'Menyimpan...' : 'Simpan Perubahan'}
+                                </button>
+                            </div>
+                        </form>
+                    </DialogContent>
+                </DialogPortal>
+            </Dialog>
+
+            {/* Dialog Hapus Lowongan */}
+            <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+                <DialogPortal>
+                    <DialogOverlay />
+                    <DialogContent
+                        className="gap-0 overflow-hidden p-0"
+                        style={{
+                            maxWidth: '400px',
+                            background: 'rgba(255,255,255,0.92)',
+                            backdropFilter: 'blur(24px)',
+                            borderRadius: '24px',
+                            border: '1px solid rgba(32,33,43,0.10)',
+                            boxShadow: '0 32px 80px rgba(32,33,43,0.18)',
+                        }}
+                    >
+                        <div
+                            className="flex items-center justify-between px-7 pt-7 pb-5"
+                            style={{ borderBottom: '1px solid rgba(32,33,43,0.08)' }}
+                        >
+                            <DialogTitle
+                                style={{
+                                    fontFamily: "'Fraunces', serif",
+                                    color: '#20212B',
+                                    fontSize: '22px',
+                                    fontWeight: 500,
+                                }}
+                            >
+                                Hapus Lowongan
+                            </DialogTitle>
+                            <button
+                                type="button"
+                                onClick={() => setDeleteDialogOpen(false)}
+                                className="flex size-8 items-center justify-center rounded-full transition-all hover:scale-110"
+                                style={{ background: 'rgba(32,33,43,0.06)', color: 'rgba(87,87,97,1)' }}
+                            >
+                                <X size={15} />
+                            </button>
+                        </div>
+
+                        <div className="grid gap-4 px-7 pb-7">
+                            <p className="text-sm" style={{ color: 'rgba(87,87,97,1)' }}>
+                                Apakah Anda yakin ingin menghapus lowongan <strong style={{ color: '#20212B' }}>"{job.title}"</strong>? Tindakan ini tidak dapat dibatalkan.
+                            </p>
+
+                            <div className="flex items-center justify-end gap-3 pt-2" style={{ borderTop: '1px solid rgba(32,33,43,0.08)' }}>
+                                <button
+                                    type="button"
+                                    onClick={() => setDeleteDialogOpen(false)}
+                                    className="rounded-full px-6 py-2.5 text-sm font-medium transition-all hover:scale-105"
+                                    style={{ background: 'rgba(32,33,43,0.06)', color: 'rgba(87,87,97,1)' }}
+                                >
+                                    Batal
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={submitDelete}
+                                    disabled={deleteSubmitting}
+                                    className="rounded-full px-6 py-2.5 text-sm font-medium text-white transition-all hover:scale-105 hover:shadow-lg disabled:opacity-50"
+                                    style={{ background: '#dc2626' }}
+                                >
+                                    {deleteSubmitting ? 'Menghapus...' : 'Ya, Hapus'}
+                                </button>
+                            </div>
+                        </div>
+                    </DialogContent>
                 </DialogPortal>
             </Dialog>
         </>

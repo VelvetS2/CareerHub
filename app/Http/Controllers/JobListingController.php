@@ -24,6 +24,12 @@ class JobListingController extends Controller
         return inertia('job-listings/detail', [
             'job' => $job,
             'hasApplied' => $hasApplied,
+            'auth' => [
+                'user' => auth()->check() ? [
+                    'name' => auth()->user()->name,
+                    'role' => auth()->user()->role,
+                ] : null,
+            ],
         ]);
     }
 
@@ -52,5 +58,33 @@ class JobListingController extends Controller
         ]);
 
         return redirect("/lowongan/{$id}")->with('success', 'Lamaran berhasil dikirim!');
+    }
+
+    public function update(Request $request, string $id): RedirectResponse
+    {
+        $job = JobListing::findOrFail($id);
+
+        $validated = $request->validate([
+            'title' => 'required|string|max:255',
+            'company_name' => 'required|string|max:255',
+            'location' => 'nullable|string|max:255',
+            'type' => 'required|string|in:penuh_waktu,paruh_waktu,kontrak,magang',
+            'mode' => 'required|string|in:ditempat,jarak_jauh,hybrid',
+            'salary' => 'nullable|numeric|min:0',
+            'deadline' => 'nullable|date',
+            'description' => 'required|string',
+        ]);
+
+        $job->update($validated);
+
+        return redirect("/lowongan/{$id}")->with('success', 'Lowongan berhasil diperbarui.');
+    }
+
+    public function destroy(string $id): RedirectResponse
+    {
+        $job = JobListing::findOrFail($id);
+        $job->delete();
+
+        return redirect('/dashboard')->with('success', 'Lowongan berhasil dihapus.');
     }
 }
