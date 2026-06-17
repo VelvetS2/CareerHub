@@ -1,4 +1,5 @@
 import { Form, Head } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
@@ -19,7 +20,7 @@ type Props = {
 export default function Login({ status, canResetPassword }: Props) {
     return (
         <>
-            <Head title="Log in" />
+            <Head title="Masuk — CareerHub" />
 
             <Form
                 {...store.form()}
@@ -28,9 +29,9 @@ export default function Login({ status, canResetPassword }: Props) {
             >
                 {({ processing, errors }) => (
                     <>
-                        <div className="grid gap-5">
+                        <div className="grid gap-4">
                             <div className="grid gap-2">
-                                <Label htmlFor="email" style={{ fontSize: '13px', fontWeight: 600, color: '#1a1f2e' }}>
+                                <Label htmlFor="email" style={{ fontSize: '13px', fontWeight: 600, color: '#20212B' }}>
                                     Alamat Email
                                 </Label>
                                 <Input
@@ -41,15 +42,19 @@ export default function Login({ status, canResetPassword }: Props) {
                                     autoFocus
                                     tabIndex={1}
                                     autoComplete="email"
-                                    placeholder="email@email.com"
-                                    style={{ borderColor: errors.email ? undefined : '#e5eaee' }}
+                                    placeholder="nama@email.com"
+                                    style={{
+                                        borderColor: errors.email ? '#ef4444' : 'rgba(32,33,43,0.10)',
+                                        background: 'transparent',
+                                        color: '#20212B',
+                                    }}
                                 />
                                 <InputError message={errors.email} />
                             </div>
 
                             <div className="grid gap-2">
                                 <div className="flex items-center">
-                                    <Label htmlFor="password" style={{ fontSize: '13px', fontWeight: 600, color: '#1a1f2e' }}>
+                                    <Label htmlFor="password" style={{ fontSize: '13px', fontWeight: 600, color: '#20212B' }}>
                                         Kata Sandi
                                     </Label>
                                     {canResetPassword && (
@@ -57,7 +62,7 @@ export default function Login({ status, canResetPassword }: Props) {
                                             href={request()}
                                             className="ml-auto text-xs"
                                             tabIndex={5}
-                                            style={{ color: '#0d7a6e' }}
+                                            style={{ color: '#575761' }}
                                         >
                                             Lupa kata sandi?
                                         </TextLink>
@@ -70,31 +75,27 @@ export default function Login({ status, canResetPassword }: Props) {
                                     tabIndex={2}
                                     autoComplete="current-password"
                                     placeholder="Masukkan kata sandi"
+                                    style={{ borderColor: errors.password ? '#ef4444' : 'rgba(32,33,43,0.10)' }}
                                 />
                                 <InputError message={errors.password} />
                             </div>
 
                             <div className="flex items-center gap-2">
-                                <Checkbox
-                                    id="remember"
-                                    name="remember"
-                                    tabIndex={3}
-                                />
-                                <Label htmlFor="remember" style={{ fontSize: '13px', color: '#6b7280' }}>
+                                <Checkbox id="remember" name="remember" tabIndex={3} />
+                                <Label htmlFor="remember" style={{ fontSize: '13px', color: 'rgba(87,87,97,1)' }}>
                                     Ingat saya
                                 </Label>
                             </div>
 
                             <Button
                                 type="submit"
-                                className="mt-1 w-full rounded-lg text-sm font-semibold"
-                                style={{ backgroundColor: '#0d7a6e' }}
                                 tabIndex={4}
                                 disabled={processing}
                                 data-test="login-button"
+                                className="mt-1 w-full rounded-full text-sm font-medium transition-all hover:scale-[1.02] hover:shadow-lg"
+                                style={{ background: '#20212B', color: '#ffffff' }}
                             >
-                                {processing && <Spinner />}
-                                Masuk
+                                {processing ? <Spinner /> : 'Masuk'}
                             </Button>
                         </div>
                     </>
@@ -102,22 +103,27 @@ export default function Login({ status, canResetPassword }: Props) {
             </Form>
 
             {status && (
-                <div className="mb-4 text-center text-sm font-medium" style={{ color: '#0d7a6e' }}>
+                <p className="mt-4 text-center text-sm font-medium" style={{ color: '#575761' }}>
                     {status}
-                </div>
+                </p>
             )}
 
-            <p className="mt-5 text-center text-sm" style={{ color: '#6b7280' }}>
+            <p className="mt-5 text-center text-sm" style={{ color: 'rgba(87,87,97,1)' }}>
                 Belum punya akun?{' '}
-                <TextLink href={register()} style={{ color: '#0d7a6e' }}>
+                <Link
+                    href={register()}
+                    className="font-medium transition-opacity hover:opacity-70"
+                    style={{ color: '#20212B' }}
+                >
                     Daftar di sini
-                </TextLink>
+                </Link>
             </p>
         </>
     );
 }
 
 Login.layout = {
-    title: 'Selamat Datang Kembali',
-    description: 'Masuk ke akun CareerHub Anda',
+    eyebrow: 'CareerHub',
+    title: 'Masuk ke akun Anda',
+    description: 'Temukan lowongan kerja dan magang terbaik untuk masa depan Anda.',
 };

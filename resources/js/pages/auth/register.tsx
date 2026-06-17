@@ -1,7 +1,7 @@
 import { Form, Head } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
-import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -12,7 +12,7 @@ import { login } from '@/routes';
 export default function Register() {
     return (
         <>
-            <Head title="Daftar" />
+            <Head title="Daftar — CareerHub" />
 
             <Form
                 {...store.form()}
@@ -20,9 +20,9 @@ export default function Register() {
             >
                 {({ processing, errors }) => (
                     <>
-                        <div className="grid gap-5">
+                        <div className="grid gap-4">
                             <div className="grid gap-2">
-                                <Label htmlFor="name" style={{ fontSize: '13px', fontWeight: 600, color: '#1a1f2e' }}>
+                                <Label htmlFor="name" style={{ fontSize: '13px', fontWeight: 600, color: '#20212B' }}>
                                     Nama Lengkap
                                 </Label>
                                 <Input
@@ -34,12 +34,17 @@ export default function Register() {
                                     tabIndex={1}
                                     autoComplete="name"
                                     placeholder="Masukkan nama lengkap"
+                                    style={{
+                                        borderColor: errors.name ? '#ef4444' : 'rgba(32,33,43,0.10)',
+                                        background: 'transparent',
+                                        color: '#20212B',
+                                    }}
                                 />
                                 <InputError message={errors.name} />
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="email" style={{ fontSize: '13px', fontWeight: 600, color: '#1a1f2e' }}>
+                                <Label htmlFor="email" style={{ fontSize: '13px', fontWeight: 600, color: '#20212B' }}>
                                     Alamat Email
                                 </Label>
                                 <Input
@@ -49,13 +54,18 @@ export default function Register() {
                                     required
                                     tabIndex={2}
                                     autoComplete="email"
-                                    placeholder="email@email.com"
+                                    placeholder="nama@email.com"
+                                    style={{
+                                        borderColor: errors.email ? '#ef4444' : 'rgba(32,33,43,0.10)',
+                                        background: 'transparent',
+                                        color: '#20212B',
+                                    }}
                                 />
                                 <InputError message={errors.email} />
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="password" style={{ fontSize: '13px', fontWeight: 600, color: '#1a1f2e' }}>
+                                <Label htmlFor="password" style={{ fontSize: '13px', fontWeight: 600, color: '#20212B' }}>
                                     Kata Sandi
                                 </Label>
                                 <PasswordInput
@@ -65,12 +75,13 @@ export default function Register() {
                                     tabIndex={3}
                                     autoComplete="new-password"
                                     placeholder="Minimal 8 karakter"
+                                    style={{ borderColor: errors.password ? '#ef4444' : 'rgba(32,33,43,0.10)' }}
                                 />
                                 <InputError message={errors.password} />
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="password_confirmation" style={{ fontSize: '13px', fontWeight: 600, color: '#1a1f2e' }}>
+                                <Label htmlFor="password_confirmation" style={{ fontSize: '13px', fontWeight: 600, color: '#20212B' }}>
                                     Konfirmasi Kata Sandi
                                 </Label>
                                 <PasswordInput
@@ -80,37 +91,42 @@ export default function Register() {
                                     tabIndex={4}
                                     autoComplete="new-password"
                                     placeholder="Ulangi kata sandi"
+                                    style={{ borderColor: errors.password_confirmation ? '#ef4444' : 'rgba(32,33,43,0.10)' }}
                                 />
                                 <InputError message={errors.password_confirmation} />
                             </div>
 
                             <Button
                                 type="submit"
-                                className="mt-1 w-full rounded-lg text-sm font-semibold"
-                                style={{ backgroundColor: '#0d7a6e' }}
                                 tabIndex={5}
                                 disabled={processing}
                                 data-test="register-button"
+                                className="mt-1 w-full rounded-full text-sm font-medium transition-all hover:scale-[1.02] hover:shadow-lg"
+                                style={{ background: '#20212B', color: '#ffffff' }}
                             >
-                                {processing && <Spinner />}
-                                Daftar
+                                {processing ? <Spinner /> : 'Daftar'}
                             </Button>
                         </div>
                     </>
                 )}
             </Form>
 
-            <p className="mt-5 text-center text-sm" style={{ color: '#6b7280' }}>
+            <p className="mt-5 text-center text-sm" style={{ color: 'rgba(87,87,97,1)' }}>
                 Sudah punya akun?{' '}
-                <TextLink href={login()} style={{ color: '#0d7a6e' }}>
+                <Link
+                    href={login()}
+                    className="font-medium transition-opacity hover:opacity-70"
+                    style={{ color: '#20212B' }}
+                >
                     Masuk di sini
-                </TextLink>
+                </Link>
             </p>
         </>
     );
 }
 
 Register.layout = {
-    title: 'Buat Akun Baru',
-    description: 'Daftar untuk mengakses CareerHub',
+    eyebrow: 'CareerHub',
+    title: 'Buat akun baru',
+    description: 'Bergabung dengan CareerHub dan mulai temukan peluang karier Anda.',
 };

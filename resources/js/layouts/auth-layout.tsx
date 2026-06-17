@@ -1,16 +1,18 @@
-import AuthLayoutTemplate from '@/layouts/auth/auth-simple-layout';
+import AuthLayoutTemplate from '@/layouts/auth/auth-card-layout';
 
 export default function AuthLayout({
-    title = '',
-    description = '',
+    eyebrow,
+    title,
+    description,
     children,
 }: {
+    eyebrow?: string;
     title?: string;
     description?: string;
     children: React.ReactNode;
 }) {
     return (
-        <AuthLayoutTemplate title={title} description={description}>
+        <AuthLayoutTemplate eyebrow={eyebrow} title={title} description={description}>
             {children}
         </AuthLayoutTemplate>
     );

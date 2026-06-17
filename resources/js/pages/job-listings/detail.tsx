@@ -1,14 +1,15 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState, useRef } from 'react';
-import { ArrowLeft, FileText, Upload } from 'lucide-react';
+import { ArrowLeft, FileText, Upload, X } from 'lucide-react';
+import AuthAurora from '@/components/auth-aurora';
 import {
     Dialog,
     DialogContent,
-    DialogHeader,
+    DialogPortal,
+    DialogOverlay,
     DialogTitle,
-    DialogFooter,
 } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
+import { logout } from '@/routes';
 
 const TYPE_LABELS: Record<string, string> = {
     penuh_waktu: 'Purna Waktu',
@@ -47,7 +48,6 @@ export default function JobListingDetail() {
 
     const [dialogOpen, setDialogOpen] = useState(false);
     const [file, setFile] = useState<File | null>(null);
-    const [preview, setPreview] = useState<string | null>(null);
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -59,27 +59,22 @@ export default function JobListingDetail() {
     function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
         const selected = e.target.files?.[0];
         if (!selected) return;
-
         if (selected.type !== 'application/pdf') {
             setError('Hanya file PDF yang diizinkan.');
             return;
         }
-
         if (selected.size > 2 * 1024 * 1024) {
             setError('Ukuran file maksimal 2MB.');
             return;
         }
-
         setError(null);
         setFile(selected);
-        setPreview(URL.createObjectURL(selected));
     }
 
     function handleDrop(e: React.DragEvent) {
         e.preventDefault();
         const dropped = e.dataTransfer.files[0];
         if (!dropped) return;
-
         if (dropped.type !== 'application/pdf') {
             setError('Hanya file PDF yang diizinkan.');
             return;
@@ -88,10 +83,8 @@ export default function JobListingDetail() {
             setError('Ukuran file maksimal 2MB.');
             return;
         }
-
         setError(null);
         setFile(dropped);
-        setPreview(URL.createObjectURL(dropped));
     }
 
     function handleDragOver(e: React.DragEvent) {
@@ -101,17 +94,14 @@ export default function JobListingDetail() {
     function submitApplication(e: React.FormEvent) {
         e.preventDefault();
         if (!file) return;
-
         setSubmitting(true);
         const formData = new FormData();
         formData.append('cv', file);
-
         router.post(`/lowongan/${job.id}/apply`, formData, {
             onFinish: () => setSubmitting(false),
             onSuccess: () => {
                 setDialogOpen(false);
                 setFile(null);
-                setPreview(null);
                 setError(null);
             },
             onError: (errors) => {
@@ -133,76 +123,116 @@ export default function JobListingDetail() {
         <>
             <Head title={`${job.title} — CareerHub`} />
 
-            <div className="min-h-screen" style={{ background: '#f8fafb' }}>
-                {/* Navbar */}
-                <header
-                    className="sticky top-0 z-50 border-b bg-white px-6 py-4"
-                    style={{ borderColor: '#e5eaee' }}
-                >
-                    <div className="mx-auto flex max-w-3xl items-center justify-between">
-                        <div className="flex items-center gap-3">
-                            <div
-                                className="flex size-9 items-center justify-center rounded-md"
-                                style={{ background: '#0d7a6e' }}
-                            >
-                                <svg
-                                    viewBox="0 0 40 42"
-                                    className="size-5 fill-current text-white"
-                                    xmlns="http://www.w3.org/2000/svg"
-                                >
-                                    <path d="M17.2 5.63325L8.6 0.855469L0 5.63325V32.1434L16.2 41.1434L32.4 32.1434V23.699L40 19.4767V9.85547L31.4 5.07769L22.8 9.85547V18.2999L17.2 21.411V5.63325ZM38 18.2999L32.4 21.411V15.2545L38 12.1434V18.2999ZM36.9409 10.4439L31.4 13.5221L25.8591 10.4439L31.4 7.36561L36.9409 10.4439ZM24.8 18.2999V12.1434L30.4 15.2545V21.411L24.8 18.2999ZM23.8 20.0323L29.3409 23.1105L16.2 30.411L10.6591 27.3328L23.8 20.0323ZM7.6 27.9212L15.2 32.1434V38.2999L2 30.9666V7.92116L7.6 11.0323V27.9212ZM8.6 9.29991L3.05913 6.22165L8.6 3.14339L14.1409 6.22165L8.6 9.29991ZM30.4 24.8101L17.2 32.1434V38.2999L30.4 30.9666V24.8101ZM9.6 11.0323L15.2 7.92117V22.5221L9.6 25.6333V11.0323Z" />
-                                </svg>
-                            </div>
-                            <span className="text-base font-semibold" style={{ color: '#1a1f2e' }}>
-                                CareerHub
-                            </span>
-                        </div>
-                    </div>
-                </header>
+            {/* Aurora Background */}
+            <AuthAurora />
 
-                <main className="mx-auto max-w-3xl px-6 py-8">
+            <div className="relative z-10 min-h-screen" style={{ background: 'transparent' }}>
+                {/* Nav */}
+                <nav className="flex items-center justify-between px-12 py-7 max-md:px-6">
+                    <div
+                        className="text-xl font-medium"
+                        style={{ fontFamily: "'Fraunces', serif", color: '#20212B' }}
+                    >
+                        CareerHub
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                        {isLoggedIn && (
+                            <>
+                                <span
+                                    className="rounded-full px-5 py-2.5 text-sm font-medium"
+                                    style={{
+                                        background: 'rgba(255,255,255,0.7)',
+                                        backdropFilter: 'blur(12px)',
+                                        color: '#20212B',
+                                        border: '1px solid rgba(32,33,43,0.10)',
+                                    }}
+                                >
+                                    {auth.user?.name}
+                                </span>
+                                <form onSubmit={(e) => { e.preventDefault(); router.post(logout()); }}>
+                                    <button
+                                        type="submit"
+                                        className="rounded-full px-5 py-2.5 text-sm font-medium transition-all hover:scale-105"
+                                        style={{
+                                            background: 'rgba(255,255,255,0.7)',
+                                            backdropFilter: 'blur(12px)',
+                                            color: '#991b1b',
+                                            border: '1px solid rgba(32,33,43,0.10)',
+                                        }}
+                                    >
+                                        Keluar
+                                    </button>
+                                </form>
+                            </>
+                        )}
+                        {!isLoggedIn && (
+                            <Link
+                                href="/login"
+                                className="rounded-full px-5 py-2.5 text-sm font-medium transition-all hover:scale-105"
+                                style={{ background: '#20212B', color: '#ffffff' }}
+                            >
+                                Masuk
+                            </Link>
+                        )}
+                    </div>
+                </nav>
+
+                {/* Content */}
+                <main className="flex flex-col items-center px-6 pb-24">
+                    {/* Back Button */}
+                    <div className="mb-6 w-full max-w-2xl">
+                        <Link
+                            href="/"
+                            className="inline-flex items-center gap-1.5 text-sm transition-all hover:scale-105"
+                            style={{ color: 'rgba(87,87,97,1)' }}
+                        >
+                            <ArrowLeft size={14} />
+                            Kembali ke daftar lowongan
+                        </Link>
+                    </div>
+
                     {/* Flash Messages */}
                     {flash?.success && (
                         <div
-                            className="mb-4 rounded-lg px-4 py-3 text-sm font-medium"
-                            style={{ background: '#d1fae5', color: '#065f46', border: '1px solid #6ee7b7' }}
+                            className="mb-4 w-full max-w-2xl rounded-2xl px-4 py-3 text-sm font-medium"
+                            style={{
+                                background: 'rgba(110,231,183,0.2)',
+                                color: '#065f46',
+                                border: '1px solid rgba(16,185,129,0.3)',
+                            }}
                         >
                             {flash.success}
                         </div>
                     )}
                     {flash?.error && (
                         <div
-                            className="mb-4 rounded-lg px-4 py-3 text-sm font-medium"
-                            style={{ background: '#fee2e2', color: '#991b1b', border: '1px solid #fca5a5' }}
+                            className="mb-4 w-full max-w-2xl rounded-2xl px-4 py-3 text-sm font-medium"
+                            style={{
+                                background: 'rgba(239,68,68,0.1)',
+                                color: '#991b1b',
+                                border: '1px solid rgba(239,68,68,0.2)',
+                            }}
                         >
                             {flash.error}
                         </div>
                     )}
 
-                    {/* Tombol Kembali */}
-                    <Link
-                        href="/"
-                        className="mb-6 inline-flex items-center gap-1.5 text-sm transition-colors hover:underline"
-                        style={{ color: '#0d7a6e' }}
-                    >
-                        <ArrowLeft size={14} />
-                        Kembali ke daftar lowongan
-                    </Link>
-
-                    {/* Card Lowongan */}
+                    {/* Job Card */}
                     <div
-                        className="rounded-xl border p-6"
+                        className="w-full max-w-2xl rounded-2xl border p-6"
                         style={{
-                            borderColor: '#e5eaee',
-                            background: '#ffffff',
-                            borderTop: '4px solid #0d7a6e',
+                            background: 'rgba(255,255,255,0.7)',
+                            backdropFilter: 'blur(12px)',
+                            border: '1px solid rgba(32,33,43,0.10)',
+                            borderTop: '3px solid #20212B',
                         }}
                     >
                         {/* Header: Logo + Judul */}
                         <div className="mb-5 flex items-start gap-4">
                             <div
                                 className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl text-base font-bold"
-                                style={{ background: '#e6f4f2', color: '#0d7a6e' }}
+                                style={{ background: 'rgba(138,203,136,0.3)', color: '#20212B' }}
                             >
                                 {job.company_logo ? (
                                     <img
@@ -219,39 +249,35 @@ export default function JobListingDetail() {
                                         .toUpperCase()
                                 )}
                             </div>
-
                             <div className="min-w-0 flex-1">
-                                <h1 className="mb-1 text-xl font-bold" style={{ color: '#1a1f2e' }}>
+                                <h1 className="mb-1 text-xl font-semibold" style={{ color: '#20212B' }}>
                                     {job.title}
                                 </h1>
-                                <p className="text-sm font-medium" style={{ color: '#0d7a6e' }}>
+                                <p className="text-sm font-medium" style={{ color: 'rgba(87,87,97,1)' }}>
                                     {job.company_name}
                                 </p>
                             </div>
                         </div>
 
-                        {/* Tags: Lokasi, Mode, Tipe */}
+                        {/* Tags */}
                         <div className="mb-5 flex flex-wrap gap-2">
                             {job.location && (
                                 <span
-                                    className="inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-medium"
-                                    style={{ border: '1px solid #0d7a6e', color: '#0d7a6e', background: '#e6f4f2' }}
+                                    className="rounded-full px-3 py-1 text-xs font-medium"
+                                    style={{ background: 'rgba(138,203,136,0.2)', color: '#20212B' }}
                                 >
-                                    <svg viewBox="0 0 24 24" className="size-3 fill-current">
-                                        <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
-                                    </svg>
                                     {job.location}
                                 </span>
                             )}
                             <span
-                                className="inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-medium"
-                                style={{ border: '1px solid #0d7a6e', color: '#0d7a6e', background: '#e6f4f2' }}
+                                className="rounded-full px-3 py-1 text-xs font-medium"
+                                style={{ background: 'rgba(255,191,70,0.2)', color: '#20212B' }}
                             >
                                 {MODE_LABELS[job.mode] ?? job.mode}
                             </span>
                             <span
-                                className="inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-medium"
-                                style={{ border: '1px solid #0d7a6e', color: '#0d7a6e', background: '#e6f4f2' }}
+                                className="rounded-full px-3 py-1 text-xs font-medium"
+                                style={{ background: 'rgba(87,87,97,0.1)', color: '#20212B' }}
                             >
                                 {TYPE_LABELS[job.type] ?? job.type}
                             </span>
@@ -259,21 +285,24 @@ export default function JobListingDetail() {
 
                         {/* Info Bar */}
                         <div
-                            className="mb-6 grid grid-cols-2 gap-4 rounded-lg p-4 sm:grid-cols-3"
-                            style={{ background: '#f8fafb', border: '1px solid #e5eaee' }}
+                            className="mb-6 grid grid-cols-2 gap-4 rounded-xl p-4 sm:grid-cols-3"
+                            style={{
+                                background: 'rgba(32,33,43,0.04)',
+                                border: '1px solid rgba(32,33,43,0.08)',
+                            }}
                         >
                             {job.salary && (
                                 <div>
-                                    <p className="mb-0.5 text-xs" style={{ color: '#6b7280' }}>Gaji</p>
-                                    <p className="text-sm font-semibold" style={{ color: '#1a1f2e' }}>
+                                    <p className="mb-0.5 text-xs" style={{ color: 'rgba(87,87,97,1)' }}>Gaji</p>
+                                    <p className="text-sm font-semibold" style={{ color: '#20212B' }}>
                                         Rp {Number(job.salary).toLocaleString('id-ID')}
                                     </p>
                                 </div>
                             )}
                             {job.deadline && (
                                 <div>
-                                    <p className="mb-0.5 text-xs" style={{ color: '#6b7280' }}>Batas Pendaftaran</p>
-                                    <p className="text-sm font-semibold" style={{ color: '#92400e' }}>
+                                    <p className="mb-0.5 text-xs" style={{ color: 'rgba(87,87,97,1)' }}>Batas Pendaftaran</p>
+                                    <p className="text-sm font-semibold" style={{ color: '#b45309' }}>
                                         {new Date(job.deadline).toLocaleDateString('id-ID', {
                                             day: 'numeric', month: 'long', year: 'numeric',
                                         })}
@@ -281,8 +310,8 @@ export default function JobListingDetail() {
                                 </div>
                             )}
                             <div>
-                                <p className="mb-0.5 text-xs" style={{ color: '#6b7280' }}>Diposting</p>
-                                <p className="text-sm font-semibold" style={{ color: '#1a1f2e' }}>
+                                <p className="mb-0.5 text-xs" style={{ color: 'rgba(87,87,97,1)' }}>Diposting</p>
+                                <p className="text-sm font-semibold" style={{ color: '#20212B' }}>
                                     {new Date(job.created_at).toLocaleDateString('id-ID', {
                                         day: 'numeric', month: 'long', year: 'numeric',
                                     })}
@@ -291,29 +320,41 @@ export default function JobListingDetail() {
                         </div>
 
                         {/* Deskripsi */}
-                        <div className="mb-6">
-                            <h2 className="mb-2 text-sm font-semibold" style={{ color: '#1a1f2e' }}>
+                        <div
+                            className="mb-6"
+                            style={{ borderTop: '1px solid rgba(32,33,43,0.08)', paddingTop: '20px' }}
+                        >
+                            <h2
+                                className="mb-3 text-sm font-semibold"
+                                style={{ fontFamily: "'Fraunces', serif", color: '#20212B' }}
+                            >
                                 Deskripsi Lowongan
                             </h2>
                             <p
                                 className="text-sm leading-relaxed"
-                                style={{ color: '#374151', whiteSpace: 'pre-line' }}
+                                style={{ color: 'rgba(87,87,97,1)', whiteSpace: 'pre-line' }}
                             >
                                 {job.description}
                             </p>
                         </div>
 
-                        {/* Tombol Lamar */}
-                        <div className="rounded-lg p-4 text-center" style={{ background: '#e6f4f2' }}>
-                            <p className="mb-3 text-sm" style={{ color: '#374151' }}>
+                        {/* Apply CTA */}
+                        <div
+                            className="rounded-xl p-5 text-center"
+                            style={{
+                                background: 'rgba(138,203,136,0.12)',
+                                border: '1px solid rgba(138,203,136,0.25)',
+                            }}
+                        >
+                            <p className="mb-3 text-sm" style={{ color: 'rgba(87,87,97,1)' }}>
                                 {hasApplied
                                     ? 'Anda sudah melamar lowongan ini.'
                                     : 'Tertarik dengan lowongan ini?'}
                             </p>
                             {hasApplied ? (
                                 <span
-                                    className="inline-block rounded-lg px-6 py-2.5 text-sm font-semibold"
-                                    style={{ background: '#6b7280', color: '#ffffff' }}
+                                    className="inline-block rounded-full px-6 py-2.5 text-sm font-semibold"
+                                    style={{ background: 'rgba(87,87,97,0.2)', color: '#20212B' }}
                                 >
                                     Sudah Dilamar
                                 </span>
@@ -321,8 +362,8 @@ export default function JobListingDetail() {
                                 <button
                                     type="button"
                                     onClick={openDialog}
-                                    className="rounded-lg px-6 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
-                                    style={{ background: '#0d7a6e' }}
+                                    className="rounded-full px-7 py-2.5 text-sm font-medium text-white transition-all hover:scale-105 hover:shadow-lg"
+                                    style={{ background: '#20212B' }}
                                 >
                                     Lamar Sekarang
                                 </button>
@@ -334,24 +375,58 @@ export default function JobListingDetail() {
 
             {/* Dialog Upload CV */}
             <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-                <DialogContent style={{ maxWidth: '480px' }}>
-                    <DialogHeader>
-                        <DialogTitle style={{ fontFamily: "'DM Serif Display', serif", color: '#1a1f2e' }}>
-                            Lamar Lowongan
-                        </DialogTitle>
-                    </DialogHeader>
+                <DialogPortal>
+                    <DialogOverlay />
+                    <DialogContent
+                        className="gap-0 overflow-hidden p-0"
+                        style={{
+                            maxWidth: '480px',
+                            background: 'rgba(255,255,255,0.88)',
+                            backdropFilter: 'blur(24px)',
+                            borderRadius: '24px',
+                            border: '1px solid rgba(32,33,43,0.10)',
+                            boxShadow: '0 32px 80px rgba(32,33,43,0.18)',
+                        }}
+                    >
+                        {/* Header */}
+                        <div
+                            className="flex items-center justify-between px-7 pt-7 pb-5"
+                            style={{ borderBottom: '1px solid rgba(32,33,43,0.08)' }}
+                        >
+                            <DialogTitle
+                                style={{
+                                    fontFamily: "'Fraunces', serif",
+                                    color: '#20212B',
+                                    fontSize: '22px',
+                                    fontWeight: 500,
+                                }}
+                            >
+                                Lamar Lowongan
+                            </DialogTitle>
+                            <button
+                                type="button"
+                                onClick={() => setDialogOpen(false)}
+                                className="flex size-8 items-center justify-center rounded-full transition-all hover:scale-110"
+                                style={{
+                                    background: 'rgba(32,33,43,0.06)',
+                                    color: 'rgba(87,87,97,1)',
+                                }}
+                            >
+                                <X size={15} />
+                            </button>
+                        </div>
 
-                    <form onSubmit={submitApplication} className="grid gap-4">
-                        <p className="text-sm" style={{ color: '#6b7280' }}>
+                        <form onSubmit={submitApplication} className="grid gap-4 px-7 pb-7">
+                        <p className="text-sm" style={{ color: 'rgba(87,87,97,1)' }}>
                             Unggah CV/Portofolio Anda dalam format PDF (maksimal 2MB).
                         </p>
 
                         {/* Drop Zone */}
                         <div
-                            className="relative cursor-pointer rounded-lg border-2 border-dashed p-6 text-center transition-colors"
+                            className="cursor-pointer rounded-2xl border-2 border-dashed p-6 text-center transition-all"
                             style={{
-                                borderColor: error ? '#ef4444' : file ? '#0d7a6e' : '#e5eaee',
-                                background: file ? '#e6f4f2' : '#f8fafb',
+                                borderColor: error ? '#ef4444' : file ? '#20212B' : 'rgba(32,33,43,0.15)',
+                                background: file ? 'rgba(138,203,136,0.08)' : 'rgba(32,33,43,0.03)',
                             }}
                             onDrop={handleDrop}
                             onDragOver={handleDragOver}
@@ -367,12 +442,12 @@ export default function JobListingDetail() {
 
                             {file ? (
                                 <div className="flex flex-col items-center gap-2">
-                                    <FileText size={32} style={{ color: '#0d7a6e' }} />
+                                    <FileText size={32} style={{ color: '#20212B' }} />
                                     <div>
-                                        <p className="text-sm font-medium" style={{ color: '#1a1f2e' }}>
+                                        <p className="text-sm font-medium" style={{ color: '#20212B' }}>
                                             {file.name}
                                         </p>
-                                        <p className="text-xs" style={{ color: '#6b7280' }}>
+                                        <p className="text-xs" style={{ color: 'rgba(87,87,97,1)' }}>
                                             {(file.size / 1024).toFixed(1)} KB
                                         </p>
                                     </div>
@@ -381,10 +456,9 @@ export default function JobListingDetail() {
                                         onClick={(e) => {
                                             e.stopPropagation();
                                             setFile(null);
-                                            setPreview(null);
                                             if (fileInputRef.current) fileInputRef.current.value = '';
                                         }}
-                                        className="text-xs transition-colors hover:underline"
+                                        className="text-xs transition-opacity hover:opacity-70"
                                         style={{ color: '#ef4444' }}
                                     >
                                         Hapus file
@@ -392,12 +466,12 @@ export default function JobListingDetail() {
                                 </div>
                             ) : (
                                 <div className="flex flex-col items-center gap-2">
-                                    <Upload size={32} style={{ color: '#9ca3af' }} />
+                                    <Upload size={32} style={{ color: 'rgba(32,33,43,0.3)' }} />
                                     <div>
-                                        <p className="text-sm font-medium" style={{ color: '#374151' }}>
+                                        <p className="text-sm font-medium" style={{ color: 'rgba(87,87,97,1)' }}>
                                             Tarik file ke sini atau klik untuk pilih
                                         </p>
-                                        <p className="text-xs" style={{ color: '#9ca3af' }}>
+                                        <p className="text-xs" style={{ color: 'rgba(32,33,43,0.35)' }}>
                                             Format: PDF | Maksimal: 2MB
                                         </p>
                                     </div>
@@ -411,29 +485,38 @@ export default function JobListingDetail() {
                             </p>
                         )}
 
-                        <DialogFooter>
-                            <Button
+                        {/* Footer Buttons */}
+                        <div
+                            className="flex items-center justify-end gap-3 pt-2"
+                            style={{ borderTop: '1px solid rgba(32,33,43,0.08)' }}
+                        >
+                            <button
                                 type="button"
-                                variant="outline"
                                 onClick={() => {
                                     setDialogOpen(false);
                                     setFile(null);
                                     setError(null);
                                 }}
-                                style={{ borderColor: '#e5eaee', color: '#374151' }}
+                                className="rounded-full px-6 py-2.5 text-sm font-medium transition-all hover:scale-105"
+                                style={{
+                                    background: 'rgba(32,33,43,0.06)',
+                                    color: 'rgba(87,87,97,1)',
+                                }}
                             >
                                 Batal
-                            </Button>
-                            <Button
+                            </button>
+                            <button
                                 type="submit"
                                 disabled={!file || submitting}
-                                style={{ background: '#0d7a6e', color: '#ffffff', opacity: (!file || submitting) ? 0.5 : 1 }}
+                                className="rounded-full px-6 py-2.5 text-sm font-medium text-white transition-all hover:scale-105 hover:shadow-lg disabled:opacity-50"
+                                style={{ background: '#20212B' }}
                             >
                                 {submitting ? 'Mengirim...' : 'Kirim Lamaran'}
-                            </Button>
-                        </DialogFooter>
+                            </button>
+                        </div>
                     </form>
                 </DialogContent>
+                </DialogPortal>
             </Dialog>
         </>
     );

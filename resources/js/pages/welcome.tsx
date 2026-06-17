@@ -1,7 +1,8 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import AuthAurora from '@/components/auth-aurora';
 import { login, logout } from '@/routes';
-import { LogOut, Search, X } from 'lucide-react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Search, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
 
 const TYPE_LABELS: Record<string, string> = {
     penuh_waktu: 'Purna Waktu',
@@ -33,14 +34,12 @@ export default function Welcome() {
             description: string;
             created_at: string;
             deadline: string | null;
-            status: string;
         }>;
         filters: { keyword: string | null; type: string | null; mode: string | null };
     }>().props;
 
     const [keyword, setKeyword] = useState(filters.keyword ?? '');
 
-    // Debounce keyword -> navigate after 400ms
     useEffect(() => {
         const timer = setTimeout(() => {
             router.get('/', {
@@ -54,8 +53,7 @@ export default function Welcome() {
     }, [keyword]);
 
     function setFilter(key: 'type' | 'mode', value: string) {
-        const current = filters[key];
-        const next = current === value ? null : value;
+        const next = filters[key] === value ? null : value;
         router.get('/', {
             ...(keyword ? { keyword } : {}),
             ...(filters.type ? { type: filters.type } : {}),
@@ -75,105 +73,109 @@ export default function Welcome() {
         <>
             <Head title="CareerHub — Lowongan Kerja & Magang" />
 
-            <div className="min-h-screen" style={{ background: '#f8fafb' }}>
-                {/* Navbar */}
-                <header
-                    className="sticky top-0 z-50 border-b bg-white px-6 py-4"
-                    style={{ borderColor: '#e5eaee' }}
+            {/* Aurora Background */}
+            <AuthAurora />
+
+            <div className="relative z-10 min-h-screen" style={{ background: 'transparent' }}>
+                {/* Nav */}
+                <nav
+                    className="flex items-center justify-between px-12 py-7 max-md:px-6"
                 >
-                    <div className="mx-auto flex max-w-5xl items-center justify-between">
-                        <div className="flex items-center gap-3">
-                            <div
-                                className="flex size-9 items-center justify-center rounded-md"
-                                style={{ background: '#0d7a6e' }}
-                            >
-                                <svg
-                                    viewBox="0 0 40 42"
-                                    className="size-5 fill-current text-white"
-                                    xmlns="http://www.w3.org/2000/svg"
-                                >
-                                    <path d="M17.2 5.63325L8.6 0.855469L0 5.63325V32.1434L16.2 41.1434L32.4 32.1434V23.699L40 19.4767V9.85547L31.4 5.07769L22.8 9.85547V18.2999L17.2 21.411V5.63325ZM38 18.2999L32.4 21.411V15.2545L38 12.1434V18.2999ZM36.9409 10.4439L31.4 13.5221L25.8591 10.4439L31.4 7.36561L36.9409 10.4439ZM24.8 18.2999V12.1434L30.4 15.2545V21.411L24.8 18.2999ZM23.8 20.0323L29.3409 23.1105L16.2 30.411L10.6591 27.3328L23.8 20.0323ZM7.6 27.9212L15.2 32.1434V38.2999L2 30.9666V7.92116L7.6 11.0323V27.9212ZM8.6 9.29991L3.05913 6.22165L8.6 3.14339L14.1409 6.22165L8.6 9.29991ZM30.4 24.8101L17.2 32.1434V38.2999L30.4 30.9666V24.8101ZM9.6 11.0323L15.2 7.92117V22.5221L9.6 25.6333V11.0323Z" />
-                                </svg>
-                            </div>
-                            <span className="text-base font-semibold" style={{ color: '#1a1f2e' }}>
-                                CareerHub
-                            </span>
-                        </div>
-
-                        <div className="flex items-center gap-2">
-                            {auth.user ? (
-                                <>
-                                    <span
-                                        className="rounded-md px-4 py-1.5 text-sm font-medium"
-                                        style={{ background: '#e6f4f2', color: '#0d7a6e' }}
-                                    >
-                                        {auth.user.name}
-                                    </span>
-                                    <form
-                                        onSubmit={(e) => { e.preventDefault(); router.post(logout()); }}
-                                    >
-                                        <button
-                                            type="submit"
-                                            className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors hover:opacity-80"
-                                            style={{ background: '#fee2e2', color: '#991b1b' }}
-                                        >
-                                            <LogOut size={14} />
-                                            Keluar
-                                        </button>
-                                    </form>
-                                </>
-                            ) : (
-                                <Link
-                                    href={login()}
-                                    className="rounded-md px-4 py-1.5 text-sm font-medium text-white transition-colors hover:opacity-90"
-                                    style={{ background: '#0d7a6e' }}
-                                >
-                                    Masuk
-                                </Link>
-                            )}
-                        </div>
+                    <div
+                        className="text-xl font-medium"
+                        style={{ fontFamily: "'Fraunces', serif", color: '#20212B' }}
+                    >
+                        CareerHub
                     </div>
-                </header>
 
-                <main className="mx-auto max-w-5xl px-6 py-8">
-                    {/* Judul & Search */}
-                    <div className="mb-6">
-                        <h1
-                            className="mb-1 text-2xl font-bold"
-                            style={{ fontFamily: "'DM Serif Display', serif", color: '#1a1f2e' }}
+                    <div className="flex items-center gap-3">
+                        {auth.user ? (
+                            <>
+                                <span
+                                    className="rounded-full px-5 py-2.5 text-sm font-medium"
+                                    style={{ background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(12px)', color: '#20212B', border: '1px solid rgba(32,33,43,0.10)' }}
+                                >
+                                    {auth.user.name}
+                                </span>
+                                <form onSubmit={(e) => { e.preventDefault(); router.post(logout()); }}>
+                                    <button
+                                        type="submit"
+                                        className="rounded-full px-5 py-2.5 text-sm font-medium transition-all hover:scale-105"
+                                        style={{ background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(12px)', color: '#991b1b', border: '1px solid rgba(32,33,43,0.10)' }}
+                                    >
+                                        Keluar
+                                    </button>
+                                </form>
+                            </>
+                        ) : (
+                            <Link
+                                href={login()}
+                                className="rounded-full px-5 py-2.5 text-sm font-medium transition-all hover:scale-105"
+                                style={{ background: '#20212B', color: '#ffffff' }}
+                            >
+                                Masuk
+                            </Link>
+                        )}
+                    </div>
+                </nav>
+
+                {/* Hero + Content */}
+                <main className="flex flex-col items-center px-6 pb-24">
+                    {/* Hero Headline */}
+                    <div className="mb-10 text-center">
+                        <p
+                            className="mb-4 text-xs uppercase tracking-[0.18em]"
+                            style={{ color: 'rgba(87,87,97,1)' }}
                         >
-                            Temukan Lowongan Impian Anda
+                            CareerHub Indonesia
+                        </p>
+                        <h1
+                            className="mb-6 text-5xl font-medium leading-[1.08] max-md:text-4xl"
+                            style={{
+                                fontFamily: "'Fraunces', serif",
+                                color: '#20212B',
+                                letterSpacing: '-0.01em',
+                                maxWidth: '16ch',
+                                margin: '0 auto 24px',
+                            }}
+                        >
+                            Work that grows with you.
                         </h1>
-                        <p className="mb-5 text-sm" style={{ color: '#6b7280' }}>
-                            Jelajahi lowongan kerja dan magang terbaik untuk mahasiswa
+                        <p
+                            className="mb-10 text-base leading-[1.6]"
+                            style={{ color: 'rgba(87,87,97,1)', maxWidth: '42ch', margin: '0 auto 40px' }}
+                        >
+                            Temukan lowongan kerja dan magang terbaik — semua di satu tempat yang tenang dan fokus.
                         </p>
 
                         {/* Search Bar */}
-                        <div className="relative max-w-xl">
-                            <Search
-                                className="absolute left-3 top-1/2 -translate-y-1/2"
-                                size={16}
-                                style={{ color: '#9ca3af' }}
-                            />
+                        <div
+                            className="flex items-center gap-2"
+                            style={{
+                                background: 'rgba(255,255,255,0.7)',
+                                backdropFilter: 'blur(12px)',
+                                border: '1px solid rgba(32,33,43,0.10)',
+                                borderRadius: '999px',
+                                padding: '8px 8px 8px 22px',
+                                width: 'min(520px, 90vw)',
+                                boxShadow: '0 12px 32px rgba(32,33,43,0.06)',
+                            }}
+                        >
+                            <Search size={16} style={{ color: 'rgba(32,33,43,0.4)', flexShrink: 0 }} />
                             <input
                                 type="text"
                                 value={keyword}
                                 onChange={(e) => setKeyword(e.target.value)}
                                 placeholder="Cari judul, perusahaan, atau lokasi..."
-                                className="w-full rounded-lg border py-2.5 pl-10 pr-10 text-sm outline-none transition-shadow focus:ring-2"
-                                style={{
-                                    borderColor: '#e5eaee',
-                                    background: '#ffffff',
-                                    color: '#1a1f2e',
-                                    '--tw-ring-color': '#0d7a6e',
-                                } as React.CSSProperties}
+                                className="flex-1 border-none outline-none bg-transparent text-sm"
+                                style={{ color: '#20212B', fontFamily: 'inherit' }}
                             />
                             {keyword && (
                                 <button
                                     type="button"
                                     onClick={() => setKeyword('')}
-                                    className="absolute right-3 top-1/2 -translate-y-1/2"
-                                    style={{ color: '#9ca3af' }}
+                                    className="flex-shrink-0"
+                                    style={{ color: 'rgba(32,33,43,0.4)' }}
                                 >
                                     <X size={14} />
                                 </button>
@@ -181,170 +183,134 @@ export default function Welcome() {
                         </div>
                     </div>
 
-                    {/* Filter Section */}
-                    <div className="mb-6 flex flex-col gap-3">
-                        {/* Filter Tipe */}
-                        <div className="flex items-center gap-3">
-                            <span className="w-20 shrink-0 text-xs font-semibold" style={{ color: '#6b7280' }}>
-                                TIPE
-                            </span>
-                            <div className="flex flex-wrap gap-2">
-                                {TYPES.map(([value, label]) => {
-                                    const active = filters.type === value;
-                                    return (
-                                        <button
-                                            key={value}
-                                            onClick={() => setFilter('type', value)}
-                                            className="rounded-md px-3 py-1.5 text-xs font-medium transition-all"
-                                            style={
-                                                active
-                                                    ? { background: '#0d7a6e', color: '#ffffff', border: '1px solid #0d7a6e' }
-                                                    : { background: '#ffffff', color: '#374151', border: '1px solid #e5eaee' }
-                                            }
-                                        >
-                                            {label}
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                        </div>
-
-                        {/* Filter Mode */}
-                        <div className="flex items-center gap-3">
-                            <span className="w-20 shrink-0 text-xs font-semibold" style={{ color: '#6b7280' }}>
-                                MODE
-                            </span>
-                            <div className="flex flex-wrap gap-2">
-                                {MODES.map(([value, label]) => {
-                                    const active = filters.mode === value;
-                                    return (
-                                        <button
-                                            key={value}
-                                            onClick={() => setFilter('mode', value)}
-                                            className="rounded-md px-3 py-1.5 text-xs font-medium transition-all"
-                                            style={
-                                                active
-                                                    ? { background: '#0d7a6e', color: '#ffffff', border: '1px solid #0d7a6e' }
-                                                    : { background: '#ffffff', color: '#374151', border: '1px solid #e5eaee' }
-                                            }
-                                        >
-                                            {label}
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                        </div>
-
-                        {/* Clear All */}
+                    {/* Filters */}
+                    <div
+                        className="mb-8 flex flex-wrap items-center justify-center gap-3"
+                    >
+                        <span className="text-xs font-semibold uppercase" style={{ color: 'rgba(87,87,97,1)', letterSpacing: '0.1em' }}>
+                            Tipe
+                        </span>
+                        {TYPES.map(([value, label]) => {
+                            const active = filters.type === value;
+                            return (
+                                <button
+                                    key={value}
+                                    onClick={() => setFilter('type', value)}
+                                    className="rounded-full px-4 py-2 text-xs font-medium transition-all"
+                                    style={
+                                        active
+                                                                    ? { background: '#20212B', color: '#ffffff', border: '1px solid #20212B' }
+                                                                    : { background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(12px)', color: '#20212B', border: '1px solid rgba(32,33,43,0.10)' }
+                                                            }
+                                >
+                                    {label}
+                                </button>
+                            );
+                        })}
+                        <span className="text-xs font-semibold uppercase" style={{ color: 'rgba(87,87,97,1)', letterSpacing: '0.1em' }}>
+                            Mode
+                        </span>
+                        {MODES.map(([value, label]) => {
+                            const active = filters.mode === value;
+                            return (
+                                <button
+                                    key={value}
+                                    onClick={() => setFilter('mode', value)}
+                                    className="rounded-full px-4 py-2 text-xs font-medium transition-all"
+                                    style={
+                                        active
+                                                                    ? { background: '#20212B', color: '#ffffff', border: '1px solid #20212B' }
+                                                                    : { background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(12px)', color: '#20212B', border: '1px solid rgba(32,33,43,0.10)' }
+                                                            }
+                                >
+                                    {label}
+                                </button>
+                            );
+                        })}
                         {hasFilters && (
                             <button
                                 onClick={clearAll}
-                                className="self-start rounded-md px-3 py-1 text-xs transition-colors hover:underline"
-                                style={{ color: '#0d7a6e' }}
+                                className="text-xs transition-opacity hover:opacity-70"
+                                style={{ color: 'rgba(87,87,97,1)' }}
                             >
-                                Hapus semua filter
+                                Hapus filter
                             </button>
                         )}
                     </div>
 
                     {/* Results Count */}
-                    <p className="mb-4 text-xs" style={{ color: '#6b7280' }}>
-                        Menampilkan {jobListings.length} lowongan
-                        {hasFilters && ' sesuai filter'}
+                    <p className="mb-6 text-xs" style={{ color: 'rgba(87,87,97,1)' }}>
+                        {jobListings.length} lowongan ditemukan
                     </p>
 
-                    {/* Job Listing Cards */}
+                    {/* Job Cards */}
                     {jobListings.length === 0 ? (
                         <div
-                            className="rounded-xl border py-16 text-center"
-                            style={{ borderColor: '#e5eaee', background: '#ffffff' }}
+                            className="w-full rounded-2xl border py-20 text-center max-w-2xl"
+                            style={{
+                                background: 'rgba(255,255,255,0.7)',
+                                backdropFilter: 'blur(12px)',
+                                border: '1px solid rgba(32,33,43,0.10)',
+                            }}
                         >
-                            <p className="mb-2 text-sm font-medium" style={{ color: '#374151' }}>
+                            <p className="text-sm font-medium" style={{ color: '#20212B' }}>
                                 Tidak ada lowongan ditemukan
                             </p>
-                            <p className="text-xs" style={{ color: '#6b7280' }}>
-                                Coba ubah kata kunci atau hapus filter
+                            <p className="mt-1 text-xs" style={{ color: 'rgba(87,87,97,1)' }}>
+                                Coba ubah kata kunci atau filter lain
                             </p>
                         </div>
                     ) : (
-                        <div className="grid gap-4 sm:grid-cols-2">
+                        <div className="grid max-w-4xl gap-4 sm:grid-cols-2 lg:grid-cols-2">
                             {jobListings.map((job) => (
                                 <Link
                                     key={job.id}
                                     href={`/lowongan/${job.id}`}
-                                    className="block rounded-xl border p-5 transition-shadow hover:shadow-md"
+                                    className="block rounded-2xl border p-5 transition-all hover:scale-[1.02] hover:shadow-lg"
                                     style={{
-                                        borderColor: '#e5eaee',
-                                        background: '#ffffff',
-                                        borderLeft: '4px solid #0d7a6e',
+                                        background: 'rgba(255,255,255,0.7)',
+                                        backdropFilter: 'blur(12px)',
+                                        border: '1px solid rgba(32,33,43,0.10)',
+                                        borderTop: '3px solid #20212B',
                                     }}
                                 >
-                                    {/* Header: Logo + Info */}
-                                    <div className="mb-3 flex items-start gap-3">
+                                    {/* Header */}
+                                    <div className="mb-4 flex items-start gap-3">
                                         <div
-                                            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg text-xs font-bold"
-                                            style={{ background: '#e6f4f2', color: '#0d7a6e' }}
+                                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-xs font-bold"
+                                            style={{ background: 'rgba(138,203,136,0.3)', color: '#20212B' }}
                                         >
                                             {job.company_logo ? (
-                                                <img
-                                                    src={job.company_logo}
-                                                    alt={job.company_name}
-                                                    className="h-full w-full rounded-lg object-cover"
-                                                />
+                                                <img src={job.company_logo} alt={job.company_name} className="h-full w-full rounded-lg object-cover" />
                                             ) : (
-                                                job.company_name
-                                                    .split(' ')
-                                                    .slice(0, 2)
-                                                    .map((w) => w[0])
-                                                    .join('')
-                                                    .toUpperCase()
+                                                job.company_name.split(' ').slice(0, 2).map((w) => w[0]).join('').toUpperCase()
                                             )}
                                         </div>
-
                                         <div className="min-w-0 flex-1">
-                                            <h3 className="mb-0.5 truncate text-sm font-semibold" style={{ color: '#1a1f2e' }}>
-                                                {job.title}
-                                            </h3>
-                                            <p className="truncate text-xs" style={{ color: '#6b7280' }}>
-                                                {job.company_name}
-                                            </p>
+                                            <h3 className="truncate text-sm font-semibold" style={{ color: '#20212B' }}>{job.title}</h3>
+                                            <p className="truncate text-xs" style={{ color: 'rgba(87,87,97,1)' }}>{job.company_name}</p>
                                         </div>
                                     </div>
 
-                                    {/* Meta: Lokasi + Mode + Tipe */}
-                                    <div className="mb-3 flex flex-wrap gap-2">
+                                    {/* Tags */}
+                                    <div className="mb-4 flex flex-wrap gap-2">
                                         {job.location && (
                                             <span
-                                                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium"
-                                                style={{
-                                                    border: '1px solid #0d7a6e',
-                                                    color: '#0d7a6e',
-                                                    background: '#e6f4f2',
-                                                }}
+                                                className="rounded-full px-3 py-1 text-xs font-medium"
+                                                style={{ background: 'rgba(138,203,136,0.2)', color: '#20212B' }}
                                             >
-                                                <svg viewBox="0 0 24 24" className="size-3 fill-current">
-                                                    <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
-                                                </svg>
                                                 {job.location}
                                             </span>
                                         )}
                                         <span
-                                            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium"
-                                            style={{
-                                                border: '1px solid #0d7a6e',
-                                                color: '#0d7a6e',
-                                                background: '#e6f4f2',
-                                            }}
+                                            className="rounded-full px-3 py-1 text-xs font-medium"
+                                            style={{ background: 'rgba(255,191,70,0.2)', color: '#20212B' }}
                                         >
                                             {MODE_LABELS[job.mode] ?? job.mode}
                                         </span>
                                         <span
-                                            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium"
-                                            style={{
-                                                border: '1px solid #0d7a6e',
-                                                color: '#0d7a6e',
-                                                background: '#e6f4f2',
-                                            }}
+                                            className="rounded-full px-3 py-1 text-xs font-medium"
+                                            style={{ background: 'rgba(87,87,97,0.1)', color: '#20212B' }}
                                         >
                                             {TYPE_LABELS[job.type] ?? job.type}
                                         </span>
@@ -352,23 +318,23 @@ export default function Welcome() {
 
                                     {/* Deskripsi */}
                                     <p
-                                        className="mb-3 line-clamp-2 text-xs"
-                                        style={{ color: '#6b7280', lineHeight: 1.6 }}
+                                        className="mb-4 line-clamp-2 text-xs leading-relaxed"
+                                        style={{ color: 'rgba(87,87,97,1)' }}
                                     >
                                         {job.description}
                                     </p>
 
-                                    {/* Footer: Tanggal */}
+                                    {/* Footer */}
                                     <div
-                                        className="flex items-center justify-between border-t pt-3 text-xs"
-                                        style={{ borderColor: '#e5eaee' }}
+                                        className="flex items-center justify-between text-xs"
+                                        style={{ borderTop: '1px solid rgba(32,33,43,0.08)', paddingTop: '12px', color: 'rgba(87,87,97,1)' }}
                                     >
-                                        <span style={{ color: '#6b7280' }}>
-                                            Diposting: {new Date(job.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
+                                        <span>
+                                            {new Date(job.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
                                         </span>
                                         {job.deadline && (
-                                            <span style={{ color: '#92400e' }}>
-                                                Batas: {new Date(job.deadline).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
+                                            <span style={{ color: '#b45309' }}>
+                                                Sampai {new Date(job.deadline).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
                                             </span>
                                         )}
                                     </div>

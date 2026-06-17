@@ -1,6 +1,7 @@
-import { Head, Link } from '@inertiajs/react';
-import { usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ArrowLeft, Download, Users } from 'lucide-react';
+import AuthAurora from '@/components/auth-aurora';
+import { logout } from '@/routes';
 
 const TYPE_LABELS: Record<string, string> = {
     penuh_waktu: 'Purna Waktu',
@@ -16,7 +17,8 @@ const MODE_LABELS: Record<string, string> = {
 };
 
 export default function AdminJobListingDetail() {
-    const { job, applicants } = usePage<{
+    const { auth, job, applicants } = usePage<{
+        auth: { user: { name: string; role: string } | null };
         job: {
             id: number;
             title: string;
@@ -44,65 +46,82 @@ export default function AdminJobListingDetail() {
         <>
             <Head title={`Admin: ${job.title} — CareerHub`} />
 
-            <div className="min-h-screen" style={{ background: '#f8fafb' }}>
-                {/* Navbar */}
-                <header
-                    className="sticky top-0 z-50 border-b bg-white px-6 py-4"
-                    style={{ borderColor: '#e5eaee' }}
-                >
-                    <div className="mx-auto flex max-w-4xl items-center justify-between">
-                        <div className="flex items-center gap-3">
-                            <div
-                                className="flex size-9 items-center justify-center rounded-md"
-                                style={{ background: '#0d7a6e' }}
-                            >
-                                <svg
-                                    viewBox="0 0 40 42"
-                                    className="size-5 fill-current text-white"
-                                    xmlns="http://www.w3.org/2000/svg"
-                                >
-                                    <path d="M17.2 5.63325L8.6 0.855469L0 5.63325V32.1434L16.2 41.1434L32.4 32.1434V23.699L40 19.4767V9.85547L31.4 5.07769L22.8 9.85547V18.2999L17.2 21.411V5.63325ZM38 18.2999L32.4 21.411V15.2545L38 12.1434V18.2999ZM36.9409 10.4439L31.4 13.5221L25.8591 10.4439L31.4 7.36561L36.9409 10.4439ZM24.8 18.2999V12.1434L30.4 15.2545V21.411L24.8 18.2999ZM23.8 20.0323L29.3409 23.1105L16.2 30.411L10.6591 27.3328L23.8 20.0323ZM7.6 27.9212L15.2 32.1434V38.2999L2 30.9666V7.92116L7.6 11.0323V27.9212ZM8.6 9.29991L3.05913 6.22165L8.6 3.14339L14.1409 6.22165L8.6 9.29991ZM30.4 24.8101L17.2 32.1434V38.2999L30.4 30.9666V24.8101ZM9.6 11.0323L15.2 7.92117V22.5221L9.6 25.6333V11.0323Z" />
-                                </svg>
-                            </div>
-                            <span className="text-base font-semibold" style={{ color: '#1a1f2e' }}>
-                                CareerHub
-                            </span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                            <span
-                                className="rounded-md px-3 py-1.5 text-xs font-medium"
-                                style={{ background: '#fee2e2', color: '#991b1b' }}
-                            >
-                                Admin
-                            </span>
-                        </div>
-                    </div>
-                </header>
+            {/* Aurora Background */}
+            <AuthAurora />
 
-                <main className="mx-auto max-w-4xl px-6 py-8">
-                    {/* Tombol Kembali */}
-                    <Link
-                        href="/dashboard"
-                        className="mb-6 inline-flex items-center gap-1.5 text-sm transition-colors hover:underline"
-                        style={{ color: '#0d7a6e' }}
-                    >
-                        <ArrowLeft size={14} />
-                        Kembali ke dashboard
-                    </Link>
-
-                    {/* Card Lowongan */}
+            <div className="relative z-10 min-h-screen" style={{ background: 'transparent' }}>
+                {/* Nav */}
+                <nav className="flex items-center justify-between px-12 py-7 max-md:px-6">
                     <div
-                        className="mb-8 rounded-xl border p-6"
+                        className="text-xl font-medium"
+                        style={{ fontFamily: "'Fraunces', serif", color: '#20212B' }}
+                    >
+                        CareerHub
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                        <span
+                            className="rounded-full px-5 py-2.5 text-xs font-semibold"
+                            style={{ background: 'rgba(239,68,68,0.12)', color: '#991b1b' }}
+                        >
+                            Admin
+                        </span>
+                        <span
+                            className="rounded-full px-5 py-2.5 text-sm font-medium"
+                            style={{
+                                background: 'rgba(255,255,255,0.7)',
+                                backdropFilter: 'blur(12px)',
+                                color: '#20212B',
+                                border: '1px solid rgba(32,33,43,0.10)',
+                            }}
+                        >
+                            {auth.user?.name}
+                        </span>
+                        <form onSubmit={(e) => { e.preventDefault(); router.post(logout()); }}>
+                            <button
+                                type="submit"
+                                className="rounded-full px-5 py-2.5 text-sm font-medium transition-all hover:scale-105"
+                                style={{
+                                    background: 'rgba(255,255,255,0.7)',
+                                    backdropFilter: 'blur(12px)',
+                                    color: '#991b1b',
+                                    border: '1px solid rgba(32,33,43,0.10)',
+                                }}
+                            >
+                                Keluar
+                            </button>
+                        </form>
+                    </div>
+                </nav>
+
+                {/* Content */}
+                <main className="flex flex-col items-center px-6 pb-24">
+                    {/* Back Button */}
+                    <div className="mb-6 w-full max-w-3xl">
+                        <Link
+                            href="/dashboard"
+                            className="inline-flex items-center gap-1.5 text-sm transition-all hover:scale-105"
+                            style={{ color: 'rgba(87,87,97,1)' }}
+                        >
+                            <ArrowLeft size={14} />
+                            Kembali ke dashboard
+                        </Link>
+                    </div>
+
+                    {/* Job Card */}
+                    <div
+                        className="mb-8 w-full max-w-3xl rounded-2xl border p-6"
                         style={{
-                            borderColor: '#e5eaee',
-                            background: '#ffffff',
-                            borderTop: '4px solid #0d7a6e',
+                            background: 'rgba(255,255,255,0.7)',
+                            backdropFilter: 'blur(12px)',
+                            border: '1px solid rgba(32,33,43,0.10)',
+                            borderTop: '3px solid #20212B',
                         }}
                     >
                         <div className="mb-5 flex items-start gap-4">
                             <div
                                 className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl text-base font-bold"
-                                style={{ background: '#e6f4f2', color: '#0d7a6e' }}
+                                style={{ background: 'rgba(138,203,136,0.3)', color: '#20212B' }}
                             >
                                 {job.company_logo ? (
                                     <img
@@ -121,10 +140,10 @@ export default function AdminJobListingDetail() {
                             </div>
 
                             <div className="min-w-0 flex-1">
-                                <h1 className="mb-1 text-xl font-bold" style={{ color: '#1a1f2e' }}>
+                                <h1 className="mb-1 text-xl font-semibold" style={{ color: '#20212B' }}>
                                     {job.title}
                                 </h1>
-                                <p className="text-sm font-medium" style={{ color: '#0d7a6e' }}>
+                                <p className="text-sm font-medium" style={{ color: 'rgba(87,87,97,1)' }}>
                                     {job.company_name}
                                 </p>
                             </div>
@@ -134,24 +153,21 @@ export default function AdminJobListingDetail() {
                         <div className="mb-5 flex flex-wrap gap-2">
                             {job.location && (
                                 <span
-                                    className="inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-medium"
-                                    style={{ border: '1px solid #0d7a6e', color: '#0d7a6e', background: '#e6f4f2' }}
+                                    className="rounded-full px-3 py-1 text-xs font-medium"
+                                    style={{ background: 'rgba(138,203,136,0.2)', color: '#20212B' }}
                                 >
-                                    <svg viewBox="0 0 24 24" className="size-3 fill-current">
-                                        <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
-                                    </svg>
                                     {job.location}
                                 </span>
                             )}
                             <span
-                                className="inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-medium"
-                                style={{ border: '1px solid #0d7a6e', color: '#0d7a6e', background: '#e6f4f2' }}
+                                className="rounded-full px-3 py-1 text-xs font-medium"
+                                style={{ background: 'rgba(255,191,70,0.2)', color: '#20212B' }}
                             >
                                 {MODE_LABELS[job.mode] ?? job.mode}
                             </span>
                             <span
-                                className="inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-medium"
-                                style={{ border: '1px solid #0d7a6e', color: '#0d7a6e', background: '#e6f4f2' }}
+                                className="rounded-full px-3 py-1 text-xs font-medium"
+                                style={{ background: 'rgba(87,87,97,0.1)', color: '#20212B' }}
                             >
                                 {TYPE_LABELS[job.type] ?? job.type}
                             </span>
@@ -159,21 +175,24 @@ export default function AdminJobListingDetail() {
 
                         {/* Info Bar */}
                         <div
-                            className="grid grid-cols-2 gap-4 rounded-lg p-4 sm:grid-cols-3"
-                            style={{ background: '#f8fafb', border: '1px solid #e5eaee' }}
+                            className="grid grid-cols-2 gap-4 rounded-xl p-4 sm:grid-cols-3"
+                            style={{
+                                background: 'rgba(32,33,43,0.04)',
+                                border: '1px solid rgba(32,33,43,0.08)',
+                            }}
                         >
                             {job.salary && (
                                 <div>
-                                    <p className="mb-0.5 text-xs" style={{ color: '#6b7280' }}>Gaji</p>
-                                    <p className="text-sm font-semibold" style={{ color: '#1a1f2e' }}>
+                                    <p className="mb-0.5 text-xs" style={{ color: 'rgba(87,87,97,1)' }}>Gaji</p>
+                                    <p className="text-sm font-semibold" style={{ color: '#20212B' }}>
                                         Rp {Number(job.salary).toLocaleString('id-ID')}
                                     </p>
                                 </div>
                             )}
                             {job.deadline && (
                                 <div>
-                                    <p className="mb-0.5 text-xs" style={{ color: '#6b7280' }}>Batas Pendaftaran</p>
-                                    <p className="text-sm font-semibold" style={{ color: '#92400e' }}>
+                                    <p className="mb-0.5 text-xs" style={{ color: 'rgba(87,87,97,1)' }}>Batas Pendaftaran</p>
+                                    <p className="text-sm font-semibold" style={{ color: '#b45309' }}>
                                         {new Date(job.deadline).toLocaleDateString('id-ID', {
                                             day: 'numeric', month: 'long', year: 'numeric',
                                         })}
@@ -181,8 +200,8 @@ export default function AdminJobListingDetail() {
                                 </div>
                             )}
                             <div>
-                                <p className="mb-0.5 text-xs" style={{ color: '#6b7280' }}>Diposting</p>
-                                <p className="text-sm font-semibold" style={{ color: '#1a1f2e' }}>
+                                <p className="mb-0.5 text-xs" style={{ color: 'rgba(87,87,97,1)' }}>Diposting</p>
+                                <p className="text-sm font-semibold" style={{ color: '#20212B' }}>
                                     {new Date(job.created_at).toLocaleDateString('id-ID', {
                                         day: 'numeric', month: 'long', year: 'numeric',
                                     })}
@@ -191,18 +210,18 @@ export default function AdminJobListingDetail() {
                         </div>
                     </div>
 
-                    {/* Daftar Pelamar */}
-                    <div>
+                    {/* Applicants Section */}
+                    <div className="w-full max-w-3xl">
                         <div className="mb-4 flex items-center justify-between">
                             <h2
-                                className="text-lg font-bold"
-                                style={{ fontFamily: "'DM Serif Display', serif", color: '#1a1f2e' }}
+                                className="text-lg font-medium"
+                                style={{ fontFamily: "'Fraunces', serif", color: '#20212B' }}
                             >
                                 Daftar Pelamar
                             </h2>
                             <span
-                                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold"
-                                style={{ background: '#e6f4f2', color: '#0d7a6e' }}
+                                className="inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold"
+                                style={{ background: 'rgba(138,203,136,0.2)', color: '#20212B' }}
                             >
                                 <Users size={12} />
                                 {applicants.length} Pelamar
@@ -211,19 +230,34 @@ export default function AdminJobListingDetail() {
 
                         {applicants.length === 0 ? (
                             <div
-                                className="rounded-xl border py-16 text-center"
-                                style={{ borderColor: '#e5eaee', background: '#ffffff' }}
+                                className="w-full rounded-2xl border py-16 text-center"
+                                style={{
+                                    background: 'rgba(255,255,255,0.7)',
+                                    backdropFilter: 'blur(12px)',
+                                    border: '1px solid rgba(32,33,43,0.10)',
+                                }}
                             >
-                                <p className="text-sm" style={{ color: '#6b7280' }}>
+                                <p className="text-sm" style={{ color: 'rgba(87,87,97,1)' }}>
                                     Belum ada pelamar pada lowongan ini.
                                 </p>
                             </div>
                         ) : (
-                            <div className="overflow-hidden rounded-xl border" style={{ borderColor: '#e5eaee' }}>
+                            <div
+                                className="overflow-hidden rounded-2xl border"
+                                style={{
+                                    background: 'rgba(255,255,255,0.7)',
+                                    backdropFilter: 'blur(12px)',
+                                    border: '1px solid rgba(32,33,43,0.10)',
+                                }}
+                            >
                                 {/* Table Header */}
                                 <div
                                     className="grid grid-cols-12 gap-4 px-5 py-3 text-xs font-semibold"
-                                    style={{ background: '#f8fafb', color: '#6b7280', borderBottom: '1px solid #e5eaee' }}
+                                    style={{
+                                        background: 'rgba(32,33,43,0.04)',
+                                        borderBottom: '1px solid rgba(32,33,43,0.08)',
+                                        color: 'rgba(87,87,97,1)',
+                                    }}
                                 >
                                     <div className="col-span-1">#</div>
                                     <div className="col-span-4">Nama</div>
@@ -236,20 +270,23 @@ export default function AdminJobListingDetail() {
                                     <div
                                         key={applicant.id}
                                         className="grid grid-cols-12 items-center gap-4 border-b px-5 py-4 last:border-b-0"
-                                        style={{ borderColor: '#e5eaee', background: '#ffffff' }}
+                                        style={{
+                                            borderColor: 'rgba(32,33,43,0.06)',
+                                            background: 'transparent',
+                                        }}
                                     >
-                                        <div className="col-span-1 text-sm font-semibold" style={{ color: '#6b7280' }}>
+                                        <div className="col-span-1 text-sm font-semibold" style={{ color: 'rgba(87,87,97,1)' }}>
                                             {index + 1}
                                         </div>
                                         <div className="col-span-4">
-                                            <p className="truncate text-sm font-medium" style={{ color: '#1a1f2e' }}>
+                                            <p className="truncate text-sm font-medium" style={{ color: '#20212B' }}>
                                                 {applicant.user.name}
                                             </p>
                                         </div>
-                                        <div className="col-span-4 truncate text-sm" style={{ color: '#6b7280' }}>
+                                        <div className="col-span-4 truncate text-sm" style={{ color: 'rgba(87,87,97,1)' }}>
                                             {applicant.user.email}
                                         </div>
-                                        <div className="col-span-2 text-sm" style={{ color: '#6b7280' }}>
+                                        <div className="col-span-2 text-sm" style={{ color: 'rgba(87,87,97,1)' }}>
                                             {new Date(applicant.created_at).toLocaleDateString('id-ID', {
                                                 day: 'numeric', month: 'short', year: 'numeric',
                                             })}
@@ -258,8 +295,8 @@ export default function AdminJobListingDetail() {
                                             <a
                                                 href={`/admin/lowongan/${job.id}/download/${applicant.id}`}
                                                 download
-                                                className="inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium text-white transition-opacity hover:opacity-90"
-                                                style={{ background: '#0d7a6e' }}
+                                                className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-medium text-white transition-all hover:scale-105 hover:shadow-lg"
+                                                style={{ background: '#20212B' }}
                                             >
                                                 <Download size={12} />
                                                 CV
