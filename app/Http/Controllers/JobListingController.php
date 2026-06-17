@@ -60,6 +60,26 @@ class JobListingController extends Controller
         return redirect("/lowongan/{$id}")->with('success', 'Lamaran berhasil dikirim!');
     }
 
+    public function store(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'title' => 'required|string|max:255',
+            'company_name' => 'required|string|max:255',
+            'location' => 'nullable|string|max:255',
+            'type' => 'required|string|in:penuh_waktu,paruh_waktu,kontrak,magang',
+            'mode' => 'required|string|in:ditempat,jarak_jauh,hybrid',
+            'salary' => 'nullable|numeric|min:0',
+            'deadline' => 'nullable|date',
+            'description' => 'required|string',
+        ]);
+
+        $validated['created_by'] = auth()->id();
+
+        JobListing::create($validated);
+
+        return redirect('/dashboard')->with('success', 'Lowongan berhasil ditambahkan.');
+    }
+
     public function update(Request $request, string $id): RedirectResponse
     {
         $job = JobListing::findOrFail($id);

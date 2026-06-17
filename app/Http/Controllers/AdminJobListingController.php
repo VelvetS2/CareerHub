@@ -24,9 +24,11 @@ class AdminJobListingController extends Controller
         ]);
     }
 
-    public function downloadCv(string $id)
+    public function downloadCv(string $id, string $applicationId)
     {
-        $application = Application::findOrFail($id);
+        $application = Application::where('id', $applicationId)
+            ->where('job_listing_id', $id)
+            ->firstOrFail();
 
         $path = storage_path('app/public/' . $application->cv_path);
 
@@ -34,7 +36,9 @@ class AdminJobListingController extends Controller
             abort(404, 'File tidak ditemukan.');
         }
 
-        return response()->download($path);
+        $filename = basename($application->cv_path);
+
+        return response()->download($path, $filename);
     }
 
     public function update(Request $request, string $id)
