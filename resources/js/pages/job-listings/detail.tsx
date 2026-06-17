@@ -1,5 +1,14 @@
-import { Head, Link, usePage } from '@inertiajs/react';
-import { ArrowLeft } from 'lucide-react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { useState, useRef } from 'react';
+import { ArrowLeft, FileText, Upload } from 'lucide-react';
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+    DialogFooter,
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
 
 const TYPE_LABELS: Record<string, string> = {
     penuh_waktu: 'Purna Waktu',
@@ -15,7 +24,7 @@ const MODE_LABELS: Record<string, string> = {
 };
 
 export default function JobListingDetail() {
-    const { job } = usePage<{
+    const { job, hasApplied, auth, flash } = usePage<{
         job: {
             id: number;
             title: string;
@@ -31,7 +40,94 @@ export default function JobListingDetail() {
             status: string;
             creator: { name: string };
         };
+        hasApplied: boolean;
+        auth: { user: { name: string; role: string } | null };
+        flash: { success?: string; error?: string } | null;
     }>().props;
+
+    const [dialogOpen, setDialogOpen] = useState(false);
+    const [file, setFile] = useState<File | null>(null);
+    const [preview, setPreview] = useState<string | null>(null);
+    const [submitting, setSubmitting] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
+
+    const isLoggedIn = !!auth.user;
+    const isAdmin = auth.user?.role === 'admin';
+    const canApply = isLoggedIn && !isAdmin && !hasApplied;
+
+    function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+        const selected = e.target.files?.[0];
+        if (!selected) return;
+
+        if (selected.type !== 'application/pdf') {
+            setError('Hanya file PDF yang diizinkan.');
+            return;
+        }
+
+        if (selected.size > 2 * 1024 * 1024) {
+            setError('Ukuran file maksimal 2MB.');
+            return;
+        }
+
+        setError(null);
+        setFile(selected);
+        setPreview(URL.createObjectURL(selected));
+    }
+
+    function handleDrop(e: React.DragEvent) {
+        e.preventDefault();
+        const dropped = e.dataTransfer.files[0];
+        if (!dropped) return;
+
+        if (dropped.type !== 'application/pdf') {
+            setError('Hanya file PDF yang diizinkan.');
+            return;
+        }
+        if (dropped.size > 2 * 1024 * 1024) {
+            setError('Ukuran file maksimal 2MB.');
+            return;
+        }
+
+        setError(null);
+        setFile(dropped);
+        setPreview(URL.createObjectURL(dropped));
+    }
+
+    function handleDragOver(e: React.DragEvent) {
+        e.preventDefault();
+    }
+
+    function submitApplication(e: React.FormEvent) {
+        e.preventDefault();
+        if (!file) return;
+
+        setSubmitting(true);
+        const formData = new FormData();
+        formData.append('cv', file);
+
+        router.post(`/lowongan/${job.id}/apply`, formData, {
+            onFinish: () => setSubmitting(false),
+            onSuccess: () => {
+                setDialogOpen(false);
+                setFile(null);
+                setPreview(null);
+                setError(null);
+            },
+            onError: (errors) => {
+                setError(errors.cv || Object.values(errors)[0] || 'Gagal mengirim lamaran.');
+                setSubmitting(false);
+            },
+        });
+    }
+
+    function openDialog() {
+        if (!isLoggedIn) {
+            router.visit('/login');
+            return;
+        }
+        setDialogOpen(true);
+    }
 
     return (
         <>
@@ -65,6 +161,24 @@ export default function JobListingDetail() {
                 </header>
 
                 <main className="mx-auto max-w-3xl px-6 py-8">
+                    {/* Flash Messages */}
+                    {flash?.success && (
+                        <div
+                            className="mb-4 rounded-lg px-4 py-3 text-sm font-medium"
+                            style={{ background: '#d1fae5', color: '#065f46', border: '1px solid #6ee7b7' }}
+                        >
+                            {flash.success}
+                        </div>
+                    )}
+                    {flash?.error && (
+                        <div
+                            className="mb-4 rounded-lg px-4 py-3 text-sm font-medium"
+                            style={{ background: '#fee2e2', color: '#991b1b', border: '1px solid #fca5a5' }}
+                        >
+                            {flash.error}
+                        </div>
+                    )}
+
                     {/* Tombol Kembali */}
                     <Link
                         href="/"
@@ -192,19 +306,135 @@ export default function JobListingDetail() {
                         {/* Tombol Lamar */}
                         <div className="rounded-lg p-4 text-center" style={{ background: '#e6f4f2' }}>
                             <p className="mb-3 text-sm" style={{ color: '#374151' }}>
-                                Tertarik dengan lowongan ini?
+                                {hasApplied
+                                    ? 'Anda sudah melamar lowongan ini.'
+                                    : 'Tertarik dengan lowongan ini?'}
                             </p>
-                            <button
-                                type="button"
-                                className="rounded-lg px-6 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
-                                style={{ background: '#0d7a6e' }}
-                            >
-                                Lamar Sekarang
-                            </button>
+                            {hasApplied ? (
+                                <span
+                                    className="inline-block rounded-lg px-6 py-2.5 text-sm font-semibold"
+                                    style={{ background: '#6b7280', color: '#ffffff' }}
+                                >
+                                    Sudah Dilamar
+                                </span>
+                            ) : (
+                                <button
+                                    type="button"
+                                    onClick={openDialog}
+                                    className="rounded-lg px-6 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+                                    style={{ background: '#0d7a6e' }}
+                                >
+                                    Lamar Sekarang
+                                </button>
+                            )}
                         </div>
                     </div>
                 </main>
             </div>
+
+            {/* Dialog Upload CV */}
+            <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+                <DialogContent style={{ maxWidth: '480px' }}>
+                    <DialogHeader>
+                        <DialogTitle style={{ fontFamily: "'DM Serif Display', serif", color: '#1a1f2e' }}>
+                            Lamar Lowongan
+                        </DialogTitle>
+                    </DialogHeader>
+
+                    <form onSubmit={submitApplication} className="grid gap-4">
+                        <p className="text-sm" style={{ color: '#6b7280' }}>
+                            Unggah CV/Portofolio Anda dalam format PDF (maksimal 2MB).
+                        </p>
+
+                        {/* Drop Zone */}
+                        <div
+                            className="relative cursor-pointer rounded-lg border-2 border-dashed p-6 text-center transition-colors"
+                            style={{
+                                borderColor: error ? '#ef4444' : file ? '#0d7a6e' : '#e5eaee',
+                                background: file ? '#e6f4f2' : '#f8fafb',
+                            }}
+                            onDrop={handleDrop}
+                            onDragOver={handleDragOver}
+                            onClick={() => fileInputRef.current?.click()}
+                        >
+                            <input
+                                ref={fileInputRef}
+                                type="file"
+                                accept=".pdf,application/pdf"
+                                onChange={handleFileChange}
+                                className="hidden"
+                            />
+
+                            {file ? (
+                                <div className="flex flex-col items-center gap-2">
+                                    <FileText size={32} style={{ color: '#0d7a6e' }} />
+                                    <div>
+                                        <p className="text-sm font-medium" style={{ color: '#1a1f2e' }}>
+                                            {file.name}
+                                        </p>
+                                        <p className="text-xs" style={{ color: '#6b7280' }}>
+                                            {(file.size / 1024).toFixed(1)} KB
+                                        </p>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            setFile(null);
+                                            setPreview(null);
+                                            if (fileInputRef.current) fileInputRef.current.value = '';
+                                        }}
+                                        className="text-xs transition-colors hover:underline"
+                                        style={{ color: '#ef4444' }}
+                                    >
+                                        Hapus file
+                                    </button>
+                                </div>
+                            ) : (
+                                <div className="flex flex-col items-center gap-2">
+                                    <Upload size={32} style={{ color: '#9ca3af' }} />
+                                    <div>
+                                        <p className="text-sm font-medium" style={{ color: '#374151' }}>
+                                            Tarik file ke sini atau klik untuk pilih
+                                        </p>
+                                        <p className="text-xs" style={{ color: '#9ca3af' }}>
+                                            Format: PDF | Maksimal: 2MB
+                                        </p>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                        {error && (
+                            <p className="text-xs" style={{ color: '#ef4444' }}>
+                                {error}
+                            </p>
+                        )}
+
+                        <DialogFooter>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => {
+                                    setDialogOpen(false);
+                                    setFile(null);
+                                    setError(null);
+                                }}
+                                style={{ borderColor: '#e5eaee', color: '#374151' }}
+                            >
+                                Batal
+                            </Button>
+                            <Button
+                                type="submit"
+                                disabled={!file || submitting}
+                                style={{ background: '#0d7a6e', color: '#ffffff', opacity: (!file || submitting) ? 0.5 : 1 }}
+                            >
+                                {submitting ? 'Mengirim...' : 'Kirim Lamaran'}
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
         </>
     );
 }
