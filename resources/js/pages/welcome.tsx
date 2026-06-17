@@ -1,8 +1,7 @@
-import { Head, Link, usePage } from '@inertiajs/react';
-import { router, useForm } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
-import { login } from '@/routes';
-import { Search, X } from 'lucide-react';
+import { login, logout } from '@/routes';
+import { LogOut, Search, X } from 'lucide-react';
 
 const TYPE_LABELS: Record<string, string> = {
     penuh_waktu: 'Purna Waktu',
@@ -101,14 +100,28 @@ export default function Welcome() {
                             </span>
                         </div>
 
-                        <div>
+                        <div className="flex items-center gap-2">
                             {auth.user ? (
-                                <span
-                                    className="rounded-md px-4 py-1.5 text-sm font-medium"
-                                    style={{ background: '#e6f4f2', color: '#0d7a6e' }}
-                                >
-                                    {auth.user.name}
-                                </span>
+                                <>
+                                    <span
+                                        className="rounded-md px-4 py-1.5 text-sm font-medium"
+                                        style={{ background: '#e6f4f2', color: '#0d7a6e' }}
+                                    >
+                                        {auth.user.name}
+                                    </span>
+                                    <form
+                                        onSubmit={(e) => { e.preventDefault(); router.post(logout()); }}
+                                    >
+                                        <button
+                                            type="submit"
+                                            className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors hover:opacity-80"
+                                            style={{ background: '#fee2e2', color: '#991b1b' }}
+                                        >
+                                            <LogOut size={14} />
+                                            Keluar
+                                        </button>
+                                    </form>
+                                </>
                             ) : (
                                 <Link
                                     href={login()}

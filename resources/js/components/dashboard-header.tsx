@@ -1,11 +1,18 @@
-import { Link } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
+import { LogOut } from 'lucide-react';
 import AppLogoIcon from '@/components/app-logo-icon';
+import { logout } from '@/routes';
 
 export default function DashboardHeader({
     userName,
 }: {
     userName: string;
 }) {
+    function handleLogout(e: React.FormEvent) {
+        e.preventDefault();
+        router.post(logout());
+    }
+
     return (
         <header
             className="sticky top-0 z-50 border-b bg-white px-6 py-4"
@@ -37,6 +44,16 @@ export default function DashboardHeader({
                     >
                         {userName}
                     </span>
+                    <form onSubmit={handleLogout}>
+                        <button
+                            type="submit"
+                            className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors hover:opacity-80"
+                            style={{ background: '#fee2e2', color: '#991b1b' }}
+                        >
+                            <LogOut size={14} />
+                            Keluar
+                        </button>
+                    </form>
                 </div>
             </div>
         </header>
