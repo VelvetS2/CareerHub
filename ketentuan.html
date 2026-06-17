@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aurora Ambient Background — Career Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,380;9..144,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* ---- token system ---- */
+    --bg:            #FFFFFF;
+    --aurora-green:  138,203,136;  /* #8ACB88 */
+    --aurora-orange: 255,191,70;   /* #FFBF46 */
+    --aurora-gray:   87,87,97;     /* #575761 */
+    --ink:           #20212B;
+    --ink-soft:      #575761;
+    --hairline:      rgba(32,33,43,0.10);
+    --ease-aurora:   cubic-bezier(0.45, 0.05, 0.55, 0.95);
+  }
+
+  *{ margin:0; padding:0; box-sizing:border-box; }
+
+  html, body{
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ============ AURORA BACKGROUND ============ */
+  .aurora{
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .blob{
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(90px);
+    will-change: transform, opacity;
+  }
+
+  /* primary green glow — top-left corner */
+  .blob--green-1{
+    width: 68vmax; height: 68vmax;
+    top: -24vmax; left: -22vmax;
+    background: radial-gradient(circle at 50% 50%,
+      rgba(var(--aurora-green), 0.85) 0%,
+      rgba(var(--aurora-green), 0.35) 38%,
+      rgba(var(--aurora-green), 0)   72%);
+    opacity: 0.55;
+    animation: driftGreen1 26s var(--ease-aurora) infinite;
+  }
+
+  /* primary orange glow — bottom-right corner */
+  .blob--orange-1{
+    width: 68vmax; height: 68vmax;
+    bottom: -24vmax; right: -22vmax;
+    background: radial-gradient(circle at 50% 50%,
+      rgba(var(--aurora-orange), 0.85) 0%,
+      rgba(var(--aurora-orange), 0.35) 38%,
+      rgba(var(--aurora-orange), 0)   72%);
+    opacity: 0.5;
+    animation: driftOrange1 30s var(--ease-aurora) infinite;
+  }
+
+  /* secondary, smaller green echo — drifts toward center */
+  .blob--green-2{
+    width: 42vmax; height: 42vmax;
+    top: -6vmax; left: 4vmax;
+    background: radial-gradient(circle at 50% 50%,
+      rgba(var(--aurora-green), 0.6) 0%,
+      rgba(var(--aurora-green), 0)   70%);
+    opacity: 0.35;
+    animation: driftGreen2 22s var(--ease-aurora) infinite;
+  }
+
+  /* secondary, smaller orange echo — drifts toward center */
+  .blob--orange-2{
+    width: 42vmax; height: 42vmax;
+    bottom: -6vmax; right: 4vmax;
+    background: radial-gradient(circle at 50% 50%,
+      rgba(var(--aurora-orange), 0.6) 0%,
+      rgba(var(--aurora-orange), 0)   70%);
+    opacity: 0.32;
+    animation: driftOrange2 24s var(--ease-aurora) infinite;
+  }
+
+  /* gray undertone — quiet depth, dead center */
+  .blob--gray{
+    width: 85vmax; height: 85vmax;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(circle at 50% 50%,
+      rgba(var(--aurora-gray), 0.5) 0%,
+      rgba(var(--aurora-gray), 0)   65%);
+    opacity: 0.12;
+    animation: driftGray 34s var(--ease-aurora) infinite;
+  }
+
+  @keyframes driftGreen1{
+    0%   { transform: translate(0, 0)        scale(1);    opacity: 0.5;  }
+    25%  { transform: translate(4vmax, 3vmax) scale(1.08); opacity: 0.6;  }
+    50%  { transform: translate(7vmax, -2vmax)scale(0.97); opacity: 0.45; }
+    75%  { transform: translate(2vmax, 5vmax) scale(1.04); opacity: 0.58; }
+    100% { transform: translate(0, 0)        scale(1);    opacity: 0.5;  }
+  }
+
+  @keyframes driftOrange1{
+    0%   { transform: translate(0, 0)         scale(1);    opacity: 0.45; }
+    25%  { transform: translate(-5vmax, -3vmax) scale(1.06); opacity: 0.55; }
+    50%  { transform: translate(-3vmax, 4vmax)  scale(0.96); opacity: 0.4;  }
+    75%  { transform: translate(-6vmax, -1vmax) scale(1.05); opacity: 0.52; }
+    100% { transform: translate(0, 0)         scale(1);    opacity: 0.45; }
+  }
+
+  @keyframes driftGreen2{
+    0%   { transform: translate(0, 0)         scale(1);    opacity: 0.3;  }
+    33%  { transform: translate(3vmax, -4vmax)  scale(1.1); opacity: 0.38; }
+    66%  { transform: translate(-2vmax, 3vmax)  scale(0.92);opacity: 0.26; }
+    100% { transform: translate(0, 0)         scale(1);    opacity: 0.3;  }
+  }
+
+  @keyframes driftOrange2{
+    0%   { transform: translate(0, 0)          scale(1);   opacity: 0.28; }
+    33%  { transform: translate(-4vmax, 3vmax)   scale(1.1);opacity: 0.36; }
+    66%  { transform: translate(2vmax, -3vmax)   scale(0.9);opacity: 0.22; }
+    100% { transform: translate(0, 0)          scale(1);   opacity: 0.28; }
+  }
+
+  @keyframes driftGray{
+    0%   { transform: translate(-50%, -50%) scale(1);    opacity: 0.1;  }
+    50%  { transform: translate(-50%, -50%) scale(1.12); opacity: 0.15; }
+    100% { transform: translate(-50%, -50%) scale(1);    opacity: 0.1;  }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .blob{ animation: none !important; }
+  }
+
+  /* ============ DEMO PAGE CONTENT ============ */
+  .page{
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  nav{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 28px 48px;
+  }
+
+  .logo{
+    font-family: 'Fraunces', serif;
+    font-size: 20px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+  }
+
+  .nav-links{
+    display: flex;
+    gap: 32px;
+    list-style: none;
+    font-size: 14px;
+    color: var(--ink-soft);
+  }
+
+  .nav-links a{ text-decoration:none; color:inherit; }
+
+  .nav-cta{
+    border: 1px solid var(--hairline);
+    padding: 9px 18px;
+    border-radius: 999px;
+    font-size: 14px;
+    text-decoration: none;
+    color: var(--ink);
+  }
+
+  main.hero{
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 40px 24px 120px;
+  }
+
+  .eyebrow{
+    font-size: 12px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin-bottom: 18px;
+  }
+
+  h1{
+    font-family: 'Fraunces', serif;
+    font-weight: 500;
+    font-size: clamp(40px, 6vw, 68px);
+    line-height: 1.08;
+    letter-spacing: -0.01em;
+    max-width: 16ch;
+    margin-bottom: 22px;
+  }
+
+  .sub{
+    font-size: 17px;
+    line-height: 1.6;
+    color: var(--ink-soft);
+    max-width: 42ch;
+    margin-bottom: 40px;
+  }
+
+  .search{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255,255,255,0.7);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--hairline);
+    border-radius: 999px;
+    padding: 8px 8px 8px 22px;
+    width: min(520px, 90vw);
+    box-shadow: 0 12px 32px rgba(32,33,43,0.06);
+  }
+
+  .search input{
+    flex: 1;
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: 15px;
+    font-family: inherit;
+    color: var(--ink);
+  }
+
+  .search input::placeholder{ color: rgba(32,33,43,0.4); }
+
+  .search button{
+    background: var(--ink);
+    color: #fff;
+    border: none;
+    border-radius: 999px;
+    padding: 12px 24px;
+    font-size: 14px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  @media (max-width: 640px){
+    nav{ padding: 22px 20px; }
+    .nav-links{ display: none; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="aurora" aria-hidden="true">
+    <div class="blob blob--gray"></div>
+    <div class="blob blob--green-1"></div>
+    <div class="blob blob--orange-1"></div>
+    <div class="blob blob--green-2"></div>
+    <div class="blob blob--orange-2"></div>
+  </div>
+
+  <div class="page">
+    <nav>
+      <div class="logo">meridian</div>
+      <ul class="nav-links">
+        <li><a href="#">Browse roles</a></li>
+        <li><a href="#">Companies</a></li>
+        <li><a href="#">For employers</a></li>
+      </ul>
+      <a href="#" class="nav-cta">Sign in</a>
+    </nav>
+
+    <main class="hero">
+      <div class="eyebrow">For career-minded professionals</div>
+      <h1>Work that grows with you.</h1>
+      <p class="sub">Browse open roles, track every application, and move forward with confidence — all in one calm, focused place.</p>
+      <div class="search">
+        <input type="text" placeholder="Search roles, companies, or skills">
+        <button>Search</button>
+      </div>
+    </main>
+  </div>
+
+</body>
+</html>

@@ -12,51 +12,59 @@ import { email } from '@/routes/password';
 export default function ForgotPassword({ status }: { status?: string }) {
     return (
         <>
-            <Head title="Forgot password" />
+            <Head title="Lupa Kata Sandi" />
 
             {status && (
-                <div className="mb-4 text-center text-sm font-medium text-green-600">
+                <div className="mb-4 text-center text-sm font-medium" style={{ color: '#0d7a6e' }}>
                     {status}
                 </div>
             )}
 
-            <div className="space-y-6">
+            <div className="space-y-5">
+                <p style={{ fontSize: '13px', color: '#6b7280', lineHeight: 1.6 }}>
+                    Lupa kata sandi? Masukkan alamat email Anda dan kami akan mengirimkan link untuk mereset kata sandi.
+                </p>
+
                 <Form {...email.form()}>
                     {({ processing, errors }) => (
                         <>
                             <div className="grid gap-2">
-                                <Label htmlFor="email">Email address</Label>
+                                <Label htmlFor="email" style={{ fontSize: '13px', fontWeight: 600, color: '#1a1f2e' }}>
+                                    Alamat Email
+                                </Label>
                                 <Input
                                     id="email"
                                     type="email"
                                     name="email"
                                     autoComplete="off"
                                     autoFocus
-                                    placeholder="email@example.com"
+                                    placeholder="email@email.com"
                                 />
 
                                 <InputError message={errors.email} />
                             </div>
 
-                            <div className="my-6 flex items-center justify-start">
+                            <div className="mt-5">
                                 <Button
-                                    className="w-full"
+                                    type="submit"
+                                    className="w-full rounded-lg text-sm font-semibold"
+                                    style={{ backgroundColor: '#0d7a6e' }}
                                     disabled={processing}
                                     data-test="email-password-reset-link-button"
                                 >
                                     {processing && (
                                         <LoaderCircle className="h-4 w-4 animate-spin" />
                                     )}
-                                    Email password reset link
+                                    Kirim Link Reset
                                 </Button>
                             </div>
                         </>
                     )}
                 </Form>
 
-                <div className="space-x-1 text-center text-sm text-muted-foreground">
-                    <span>Or, return to</span>
-                    <TextLink href={login()}>log in</TextLink>
+                <div className="text-center text-sm" style={{ color: '#6b7280' }}>
+                    <span>Ingat kata sandi Anda? </span>
+                    <TextLink href={login()} style={{ color: '#0d7a6e' }}>Masuk di sini</TextLink>
                 </div>
             </div>
         </>
@@ -64,6 +72,6 @@ export default function ForgotPassword({ status }: { status?: string }) {
 }
 
 ForgotPassword.layout = {
-    title: 'Forgot password',
-    description: 'Enter your email to receive a password reset link',
+    title: 'Lupa Kata Sandi',
+    description: 'Masukkan email untuk menerima link reset kata sandi',
 };
